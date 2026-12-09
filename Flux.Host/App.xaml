@@ -1,0 +1,8 @@
+<Application x:Class="Flux.Host.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="FluxBackgroundBrush" Color="#090A0F" />
+    </Application.Resources>
+</Application>
