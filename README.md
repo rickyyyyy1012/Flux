@@ -45,17 +45,17 @@ The app has two parts: a small native host written in C# (.NET 8 + WPF + WebView
 
 ## Screenshots
 
-Screenshots are not included yet. To add them:
+![Home and now playing](docs/screenshots/home.png)
 
-1. Create a `docs/screenshots` folder at the repository root.
-2. Save PNG files there, for example `home.png`, `playlist.png` and `settings.png`.
-3. Reference them in this section, for example:
+*Home and now playing*
 
-```markdown
-![Home](docs/screenshots/home.png)
-![Playlist](docs/screenshots/playlist.png)
-![Settings](docs/screenshots/settings.png)
-```
+![Playlist view](docs/screenshots/playlist.png)
+
+*Playlist view*
+
+![Settings and themes](docs/screenshots/settings.png)
+
+*Settings and themes*
 
 ## Tech stack
 
