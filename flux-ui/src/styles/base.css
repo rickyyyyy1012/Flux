@@ -1,0 +1,234 @@
+:root {
+  /*
+   * Colour tokens live in themes.css (--bg-base, --accent, ...).
+   * The --flux-* names stay as aliases so older component styles keep working.
+   */
+  --flux-bg: var(--bg-base);
+  --flux-sidebar: var(--bg-sidebar);
+  --flux-card: var(--bg-card);
+  --flux-card-hover: var(--bg-elevated);
+  --flux-elevated: var(--bg-elevated);
+
+  --flux-hairline: var(--border-hairline);
+  --flux-hairline-strong: var(--border-hairline-strong);
+
+  --flux-text: var(--text-primary);
+  --flux-text-muted: var(--text-muted);
+  --flux-text-dim: var(--text-dim);
+
+  --flux-accent: var(--accent);
+  --flux-accent-soft: var(--accent-soft);
+  --flux-accent-line: var(--accent-line);
+  --flux-hue: 348;
+  --flux-dynamic: hsl(var(--flux-hue) 88% 60%);
+
+  /* Metrics */
+  --flux-titlebar: 36px;
+  --flux-player: 84px;
+  --flux-sidebar-w: 220px;
+  --flux-radius-sm: 8px;
+  --flux-radius: 14px;
+  --flux-radius-lg: 20px;
+
+  --flux-font:
+    'Inter', 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui,
+    -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  --flux-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: dark;
+  font-family: var(--flux-font);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--flux-bg);
+  color: var(--flux-text);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--flux-bg);
+  transition: background 0.35s ease;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  user-select: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--flux-text);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--flux-accent-soft);
+  color: var(--flux-text);
+}
+
+:focus-visible {
+  outline: 1px solid var(--flux-accent-line);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Scrollbars — thin obsidian rails */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.09);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+  background-clip: content-box;
+}
+
+/* Shared page transition (App.vue) */
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 0.26s var(--flux-ease),
+    transform 0.32s var(--flux-ease),
+    filter 0.26s var(--flux-ease);
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(3px);
+}
+
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+  filter: blur(3px);
+}
+
+/* Fade used by dialogs, banners and lists */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flux-text-dim);
+}
+
+.u-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u-hairline {
+  border: 1px solid var(--flux-hairline);
+}
+
+/*
+ * Wide, soft wash behind playlist headers. The colour comes from the cover art
+ * (--hero-rgb) and fades into the page over 340px, so no edge is visible.
+ */
+.ambient-wash {
+  position: absolute;
+  /* Reaches above the hero so the tint starts at the top of the scroll view. */
+  inset: -60px 0 auto 0;
+  height: 400px;
+  z-index: -2;
+  color: rgb(var(--hero-rgb, 250 45 72));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, currentColor 14%, transparent) 0%,
+    color-mix(in srgb, currentColor 10%, transparent) 14%,
+    color-mix(in srgb, currentColor 6%, transparent) 32%,
+    color-mix(in srgb, currentColor 3%, transparent) 52%,
+    color-mix(in srgb, currentColor 1%, transparent) 70%,
+    transparent 88%
+  );
+  background-repeat: no-repeat;
+  pointer-events: none;
+  transition: color 0.6s ease;
+}
+
+/* Settings › Reduced Motion, and the OS preference, both calm the app. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

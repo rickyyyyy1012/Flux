@@ -1,0 +1,383 @@
+<script setup lang="ts">
+import { AudioLines, Home, Library, LogOut, Search, Settings2 } from 'lucide-vue-next'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+import FluxMark from './FluxMark.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useLibraryStore } from '@/stores/library'
+
+const route = useRoute()
+const auth = useAuthStore()
+const library = useLibraryStore()
+
+const navItems = [
+  { label: 'Home', to: '/', icon: Home },
+  { label: 'Search', to: '/search', icon: Search },
+  { label: 'Library', to: '/library', icon: Library },
+]
+
+const activePlaylistId = computed(() =>
+  route.name === 'playlist' ? String(route.params.id) : null,
+)
+
+function isActive(path: string): boolean {
+  return path === '/' ? route.path === '/' : route.path.startsWith(path)
+}
+</script>
+
+<template>
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <span class="sidebar__mark">
+        <FluxMark :size="17" />
+      </span>
+      <span class="sidebar__name">Flux</span>
+    </div>
+
+    <nav class="sidebar__nav" aria-label="Primary">
+      <RouterLink
+        v-for="item in navItems"
+        :key="item.to"
+        :to="item.to"
+        class="nav-item"
+        :class="{ 'nav-item--active': isActive(item.to) }"
+      >
+        <component :is="item.icon" :size="17" :stroke-width="1.9" />
+        <span>{{ item.label }}</span>
+      </RouterLink>
+    </nav>
+
+    <div class="sidebar__section">
+      <p class="eyebrow sidebar__heading">Playlists</p>
+
+      <p v-if="library.loading && !library.playlists.length" class="sidebar__hint">Loading…</p>
+      <p v-else-if="!library.playlists.length" class="sidebar__hint">
+        {{ auth.isSignedIn ? 'No playlists yet' : 'Sign in to see playlists' }}
+      </p>
+
+      <div v-else class="sidebar__playlists">
+        <RouterLink
+          v-for="playlist in library.playlists"
+          :key="playlist.id"
+          :to="`/playlist/${playlist.id}`"
+          class="playlist-link"
+          :class="{ 'playlist-link--active': activePlaylistId === playlist.id }"
+        >
+          <span class="playlist-link__dot" :style="{ background: `hsl(${playlist.hue} 72% 52%)` }" />
+          <span class="u-clip">{{ playlist.name }}</span>
+        </RouterLink>
+      </div>
+    </div>
+
+    <div class="sidebar__footer">
+      <template v-if="!auth.isSignedIn">
+        <button
+          class="sidebar__signin"
+          type="button"
+          :disabled="auth.signingIn"
+          @click="auth.signIn()"
+        >
+          <AudioLines :size="15" :stroke-width="2" />
+          <span>{{ auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music' }}</span>
+        </button>
+        <p v-if="auth.error" class="sidebar__error">{{ auth.error }}</p>
+      </template>
+
+      <div v-else class="profile">
+        <span class="profile__avatar">{{ auth.initials }}</span>
+        <div class="profile__meta">
+          <p class="profile__name u-clip">{{ auth.displayName }}</p>
+          <p class="profile__status u-clip">
+            {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : 'Connected' }}
+          </p>
+        </div>
+        <button class="profile__action" type="button" aria-label="Sign out" @click="auth.signOut()">
+          <LogOut :size="15" :stroke-width="1.9" />
+        </button>
+      </div>
+
+      <div class="sidebar__utility">
+        <RouterLink
+          to="/settings"
+          class="settings-link"
+          :class="{ 'settings-link--active': route.name === 'settings' }"
+        >
+          <Settings2 :size="15" :stroke-width="1.8" />
+          <span>Settings</span>
+        </RouterLink>
+      </div>
+    </div>
+  </aside>
+</template>
+
+<style scoped>
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--flux-sidebar-w);
+  flex: 0 0 var(--flux-sidebar-w);
+  height: 100%;
+  padding: 18px 12px 12px;
+  gap: 18px;
+  background: var(--flux-sidebar);
+  border-right: 1px solid var(--flux-hairline);
+  backdrop-filter: blur(28px) saturate(135%);
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 2px;
+}
+
+.sidebar__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--flux-text);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-hairline-strong);
+  box-shadow:
+    0 8px 20px -12px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.sidebar__name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--flux-text-muted);
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--flux-text);
+}
+
+.nav-item--active {
+  background: rgba(255, 255, 255, 0.075);
+  color: var(--flux-text);
+}
+
+.nav-item--active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  border-radius: 0 2px 2px 0;
+  background: var(--flux-accent);
+  box-shadow: 0 0 10px var(--flux-accent);
+  transform: translateY(-50%);
+}
+
+.sidebar__section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+}
+
+.sidebar__heading {
+  padding: 0 10px;
+  font-size: 10px;
+}
+
+.sidebar__hint {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: var(--flux-text-dim);
+}
+
+.sidebar__playlists {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 2px;
+  mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
+}
+
+.playlist-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--flux-text-muted);
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.playlist-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--flux-text);
+}
+
+.playlist-link--active {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--flux-text);
+}
+
+.playlist-link__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex: 0 0 5px;
+  opacity: 0.75;
+}
+
+.sidebar__error {
+  padding: 0 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #ff9aa6;
+}
+
+.sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--flux-hairline);
+}
+
+.sidebar__signin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(150deg, #ff4d63, #d3122c);
+  box-shadow: 0 10px 22px -14px rgba(250, 45, 72, 0.9);
+  transition:
+    transform 0.18s var(--flux-ease),
+    filter 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.sidebar__signin:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.sidebar__signin:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--flux-hairline);
+}
+
+.profile__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #0a0b10;
+  background: linear-gradient(150deg, #f7f8fa, #b9bfcc);
+}
+
+.profile__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile__name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.profile__status {
+  font-size: 10.5px;
+  color: var(--flux-text-dim);
+}
+
+.profile__action {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--flux-text-dim);
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.profile__action:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--flux-text);
+}
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  color: var(--flux-text-dim);
+  transition:
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.settings-link:hover {
+  color: var(--flux-text-muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.settings-link--active {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.07);
+}
+</style>

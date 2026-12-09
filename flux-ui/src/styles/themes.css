@@ -1,0 +1,143 @@
+/*
+ * Flux theme tokens.
+ *
+ * Every surface colour in the app reads these variables, so switching
+ * `html[data-theme]` repaints the whole window instantly.
+ */
+
+:root,
+html[data-theme='obsidian'] {
+  --bg-base: #090a0f;
+  --bg-sidebar: rgba(17, 19, 26, 0.72);
+  --bg-card: #161922;
+  --bg-elevated: #1e2230;
+  --bg-player: rgba(12, 14, 20, 0.86);
+  --border-hairline: rgba(255, 255, 255, 0.06);
+  --border-hairline-strong: rgba(255, 255, 255, 0.12);
+  --accent: #fa2d48;
+  --accent-soft: rgba(250, 45, 72, 0.16);
+  --accent-line: rgba(250, 45, 72, 0.38);
+  --accent-glow: rgba(250, 45, 72, 0.45);
+  --text-primary: #f4f5f8;
+  --text-muted: #8b91a1;
+  --text-dim: #5c6273;
+}
+
+html[data-theme='midnight'] {
+  --bg-base: #070b14;
+  --bg-sidebar: rgba(11, 17, 32, 0.74);
+  --bg-card: #101827;
+  --bg-elevated: #16203a;
+  --bg-player: rgba(9, 14, 26, 0.88);
+  --border-hairline: rgba(147, 180, 255, 0.08);
+  --border-hairline-strong: rgba(147, 180, 255, 0.16);
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-line: rgba(59, 130, 246, 0.4);
+  --accent-glow: rgba(59, 130, 246, 0.45);
+  --text-primary: #edf2fb;
+  --text-muted: #8695ae;
+  --text-dim: #566580;
+}
+
+html[data-theme='oled'] {
+  --bg-base: #000000;
+  --bg-sidebar: rgba(8, 8, 9, 0.82);
+  --bg-card: #0b0b0c;
+  --bg-elevated: #141416;
+  --bg-player: rgba(0, 0, 0, 0.9);
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-hairline-strong: rgba(255, 255, 255, 0.16);
+  --accent: #fa2d48;
+  --accent-soft: rgba(250, 45, 72, 0.18);
+  --accent-line: rgba(250, 45, 72, 0.42);
+  --accent-glow: rgba(250, 45, 72, 0.5);
+  --text-primary: #ffffff;
+  --text-muted: #9a9a9f;
+  --text-dim: #5a5a60;
+}
+
+html[data-theme='nordic'] {
+  --bg-base: #12161f;
+  --bg-sidebar: rgba(20, 26, 37, 0.74);
+  --bg-card: #1a212d;
+  --bg-elevated: #222b3a;
+  --bg-player: rgba(17, 22, 31, 0.88);
+  --border-hairline: rgba(174, 206, 235, 0.08);
+  --border-hairline-strong: rgba(174, 206, 235, 0.16);
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-line: rgba(56, 189, 248, 0.4);
+  --accent-glow: rgba(56, 189, 248, 0.45);
+  --text-primary: #eef4fa;
+  --text-muted: #8d9aaf;
+  --text-dim: #5f6c80;
+}
+
+html[data-theme='amethyst'] {
+  --bg-base: #0d0914;
+  --bg-sidebar: rgba(20, 13, 30, 0.74);
+  --bg-card: #1a1226;
+  --bg-elevated: #241833;
+  --bg-player: rgba(14, 10, 21, 0.88);
+  --border-hairline: rgba(203, 165, 255, 0.08);
+  --border-hairline-strong: rgba(203, 165, 255, 0.16);
+  --accent: #a855f7;
+  --accent-soft: rgba(168, 85, 247, 0.16);
+  --accent-line: rgba(168, 85, 247, 0.4);
+  --accent-glow: rgba(168, 85, 247, 0.45);
+  --text-primary: #f5f1fc;
+  --text-muted: #a092b6;
+  --text-dim: #6e6284;
+}
+
+html[data-theme='emerald'] {
+  --bg-base: #08110e;
+  --bg-sidebar: rgba(10, 22, 18, 0.74);
+  --bg-card: #0f1d18;
+  --bg-elevated: #14271f;
+  --bg-player: rgba(7, 15, 12, 0.88);
+  --border-hairline: rgba(160, 235, 205, 0.08);
+  --border-hairline-strong: rgba(160, 235, 205, 0.16);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --accent-line: rgba(16, 185, 129, 0.4);
+  --accent-glow: rgba(16, 185, 129, 0.45);
+  --text-primary: #ecf7f2;
+  --text-muted: #86a99a;
+  --text-dim: #557a6a;
+}
+
+html[data-theme='amber'] {
+  --bg-base: #120d09;
+  --bg-sidebar: rgba(24, 17, 11, 0.74);
+  --bg-card: #1d1510;
+  --bg-elevated: #281c14;
+  --bg-player: rgba(17, 12, 8, 0.88);
+  --border-hairline: rgba(250, 215, 160, 0.08);
+  --border-hairline-strong: rgba(250, 215, 160, 0.16);
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-line: rgba(245, 158, 11, 0.4);
+  --accent-glow: rgba(245, 158, 11, 0.45);
+  --text-primary: #fcf4ea;
+  --text-muted: #b29b84;
+  --text-dim: #7c6853;
+}
+
+html[data-theme='rose'] {
+  --bg-base: #130a0e;
+  --bg-sidebar: rgba(26, 13, 18, 0.74);
+  --bg-card: #1e1017;
+  --bg-elevated: #2a1620;
+  --bg-player: rgba(18, 9, 13, 0.88);
+  --border-hairline: rgba(255, 175, 195, 0.08);
+  --border-hairline-strong: rgba(255, 175, 195, 0.16);
+  --accent: #f43f5e;
+  --accent-soft: rgba(244, 63, 94, 0.16);
+  --accent-line: rgba(244, 63, 94, 0.4);
+  --accent-glow: rgba(244, 63, 94, 0.45);
+  --text-primary: #fdf0f3;
+  --text-muted: #b5939c;
+  --text-dim: #7e5c66;
+}
