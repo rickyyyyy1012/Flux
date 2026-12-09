@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+
+# Installer staging and output (rebuilt by installer/build-installer.ps1)
+installer/app/
+installer/output/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Local environment (MusicKit tokens never belong in git)
+.env
+.env.local
+*.local
+
+# Native session store / logs (kept in %LocalAppData%, listed for safety)
+session.json
+
+# Local tooling and chat attachments
+.freebuff/
+.cloud-attachments/
+
+# Editor / OS
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+*.user
+*.suo
