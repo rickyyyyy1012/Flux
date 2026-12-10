@@ -28,14 +28,30 @@ const playlist = computed(() => library.playlistById(props.id))
 const editable = computed(() => Boolean(playlist.value && library.isEditable(playlist.value)))
 const renaming = ref(false)
 const menu = ref<{ x: number; y: number } | null>(null)
+const menuTrigger = ref<HTMLElement | null>(null)
 
-function openMenu(event: MouseEvent): void {
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+function closeMenu(restoreFocus = false): void {
+  if (!menu.value) return
+  const trigger = menuTrigger.value
+  menu.value = null
+  if (restoreFocus && trigger?.isConnected) {
+    requestAnimationFrame(() => trigger.focus())
+  }
+}
+
+function toggleMenu(event: MouseEvent): void {
+  if (menu.value) {
+    closeMenu(true)
+    return
+  }
+  const trigger = event.currentTarget as HTMLElement
+  const rect = trigger.getBoundingClientRect()
+  menuTrigger.value = trigger
   menu.value = { x: rect.right - 196, y: rect.bottom + 6 }
 }
 
 function startRename(): void {
-  menu.value = null
+  closeMenu(false)
   renaming.value = true
 }
 
@@ -48,7 +64,7 @@ function saveName(name: string): void {
 
 function deletePlaylist(): void {
   const target = playlist.value
-  menu.value = null
+  closeMenu(false)
   if (!target) return
   library.deletePlaylist(target.id)
   ui.showToast(t('Deleted “{name}”', { name: target.name }))
@@ -116,7 +132,9 @@ function resetView(): void {
           type="button"
           :aria-label="t('Playlist options')"
           :title="t('Playlist options')"
-          @click="openMenu"
+          aria-haspopup="menu"
+          :aria-expanded="Boolean(menu)"
+          @click="toggleMenu"
         >
           <EllipsisVertical :size="15" :stroke-width="2" />
         </button>
@@ -156,13 +174,13 @@ function resetView(): void {
   </section>
 
   <PlaylistMenu
-    v-if="menu && playlist"
-    :playlist="playlist"
-    :x="menu.x"
-    :y="menu.y"
+    :playlist="menu ? (playlist ?? null) : null"
+    :x="menu?.x ?? 0"
+    :y="menu?.y ?? 0"
+    :trigger="menuTrigger"
     @rename="startRename"
     @delete="deletePlaylist"
-    @close="menu = null"
+    @close="closeMenu"
   />
 
   <section v-if="!playlist" class="missing view">

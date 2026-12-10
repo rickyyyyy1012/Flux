@@ -34,6 +34,7 @@ const ui = useUiStore()
 const creating = ref(false)
 const renamingId = ref<string | null>(null)
 const menu = ref<{ playlist: Playlist; x: number; y: number } | null>(null)
+const menuTrigger = ref<HTMLElement | null>(null)
 
 function createPlaylist(name: string): void {
   creating.value = false
@@ -42,14 +43,37 @@ function createPlaylist(name: string): void {
   void router.push(`/playlist/${playlist.id}`)
 }
 
-function openMenu(event: MouseEvent, playlist: Playlist): void {
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  menu.value = { playlist, x: rect.left, y: rect.bottom + 4 }
+function closeMenu(restoreFocus = false): void {
+  if (!menu.value) return
+  const trigger = menuTrigger.value
+  menu.value = null
+  if (restoreFocus && trigger?.isConnected) {
+    requestAnimationFrame(() => trigger.focus())
+  }
+}
+
+function toggleMenu(event: MouseEvent, playlist: Playlist): void {
+  if (menu.value?.playlist.id === playlist.id) {
+    closeMenu(true)
+    return
+  }
+  const trigger = event.currentTarget as HTMLElement
+  const rect = trigger.getBoundingClientRect()
+  menuTrigger.value = trigger
+  menu.value = { playlist, x: rect.right - 196, y: rect.bottom + 4 }
 }
 
 function startRename(playlist: Playlist): void {
-  menu.value = null
+  closeMenu(false)
   renamingId.value = playlist.id
+}
+
+function renameMenuPlaylist(): void {
+  if (menu.value) startRename(menu.value.playlist)
+}
+
+function deleteMenuPlaylist(): void {
+  if (menu.value) deletePlaylist(menu.value.playlist)
 }
 
 function finishRename(playlist: Playlist, name: string): void {
@@ -59,7 +83,7 @@ function finishRename(playlist: Playlist, name: string): void {
 }
 
 function deletePlaylist(playlist: Playlist): void {
-  menu.value = null
+  closeMenu(false)
   const wasActive = activePlaylistId.value === playlist.id
   library.deletePlaylist(playlist.id)
   ui.showToast(t('Deleted “{name}”', { name: playlist.name }))
@@ -155,7 +179,9 @@ function isActive(path: string): boolean {
               type="button"
               :aria-label="t('More for {name}', { name: playlist.name })"
               :title="t('More')"
-              @click.stop="openMenu($event, playlist)"
+              aria-haspopup="menu"
+              :aria-expanded="menu?.playlist.id === playlist.id"
+              @click.stop="toggleMenu($event, playlist)"
             >
               <EllipsisVertical :size="13" :stroke-width="2" />
             </button>
@@ -219,13 +245,13 @@ function isActive(path: string): boolean {
   </aside>
 
   <PlaylistMenu
-    v-if="menu"
-    :playlist="menu.playlist"
-    :x="menu.x"
-    :y="menu.y"
-    @rename="startRename(menu.playlist)"
-    @delete="deletePlaylist(menu.playlist)"
-    @close="menu = null"
+    :playlist="menu?.playlist ?? null"
+    :x="menu?.x ?? 0"
+    :y="menu?.y ?? 0"
+    :trigger="menuTrigger"
+    @rename="renameMenuPlaylist"
+    @delete="deleteMenuPlaylist"
+    @close="closeMenu"
   />
 </template>
 

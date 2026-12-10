@@ -216,6 +216,27 @@ img {
   opacity: 0;
 }
 
+/* Shared popover motion: the same fade and scale from the button corner. */
+.row-menu-enter-active,
+.row-menu-leave-active {
+  transition:
+    opacity var(--motion-quick) var(--flux-ease),
+    transform var(--motion-quick) var(--flux-ease);
+}
+
+.row-menu-enter-from,
+.row-menu-leave-to {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-menu-enter-active,
+  .row-menu-leave-active {
+    transition: none;
+  }
+}
+
 /* Side panels and dialogs enter without moving the page. */
 .panel-enter-active,
 .panel-leave-active,

@@ -8,6 +8,7 @@ import type { Playlist, Track } from '@/types'
 import { t } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
 import { useLibraryStore } from '@/stores/library'
+import { announceMenuOpened, onOtherMenuOpened } from '@/services/popovers'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -35,7 +36,9 @@ const menu = ref<{ x: number; y: number; track: Track } | null>(null)
 /** "track" shows the actions; "playlists" shows the list to add the song to. */
 const menuStage = ref<'track' | 'playlists'>('track')
 const menuEl = ref<HTMLElement | null>(null)
+const menuOwner = `track-menu-${Math.random().toString(36).slice(2)}`
 let menuTrigger: HTMLElement | null = null
+let stopOtherMenuListener: (() => void) | undefined
 
 /** Above this many rows the list only draws what is on screen. */
 const VIRTUAL_THRESHOLD = 60
@@ -91,6 +94,7 @@ function clampMenu(x: number, y: number, track: Track, trigger: HTMLElement | nu
     y: Math.max(8, Math.min(y, window.innerHeight - 212)),
     track,
   }
+  announceMenuOpened(menuOwner)
   focusMenuFirst()
 }
 
@@ -174,12 +178,14 @@ watch(menuStage, () => {
 })
 
 onMounted(() => {
+  stopOtherMenuListener = onOtherMenuOpened(menuOwner, () => closeMenu(false))
   document.addEventListener('pointerdown', onPointerDown)
   document.addEventListener('keydown', onEscape)
   window.addEventListener('scroll', onScroll, true)
 })
 
 onBeforeUnmount(() => {
+  stopOtherMenuListener?.()
   document.removeEventListener('pointerdown', onPointerDown)
   document.removeEventListener('keydown', onEscape)
   window.removeEventListener('scroll', onScroll, true)
@@ -689,26 +695,6 @@ async function moveFocus(index: number, step: number): Promise<void> {
   border: 1px solid var(--border-hairline-strong);
   box-shadow: 0 22px 50px -26px rgba(0, 0, 0, 0.95);
   transform-origin: top right;
-}
-
-.row-menu-enter-active,
-.row-menu-leave-active {
-  transition:
-    opacity var(--motion-quick) var(--flux-ease),
-    transform var(--motion-quick) var(--flux-ease);
-}
-
-.row-menu-enter-from,
-.row-menu-leave-to {
-  opacity: 0;
-  transform: scale(0.94);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .row-menu-enter-active,
-  .row-menu-leave-active {
-    transition: none;
-  }
 }
 
 .row-menu__title {
