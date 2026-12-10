@@ -124,7 +124,9 @@ export async function testConnection(): Promise<void> {
   scrobbler.phase = 'error'
   scrobbler.username = null
 
-  const rejected = result.status === 401 || result.status === 403
+  // The validate endpoint answers 200 with `valid: false` for a wrong token.
+  const rejected =
+    result.status === 401 || result.status === 403 || (result.ok && json?.valid === false)
   // A rejected token must not keep sending; an offline server keeps the switch.
   if (rejected) settings.listenbrainzScrobbling = false
 

@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private SmtcService? _mediaSession;
     private CoreWebView2Environment? _environment;
     private MiniPlayerWindow? _mini;
+    private string? _miniStateJson;
     private bool _miniPendingOpen;
     private bool _miniAlwaysOnTop = MiniPlayerPlacement.Load()?.OnTop ?? true;
     private bool _hotKeyRegistered;
@@ -331,6 +332,9 @@ public partial class MainWindow : Window
         {
             var mini = new MiniPlayerWindow(this, _environment, _miniAlwaysOnTop);
             _mini = mini;
+            // The mini window opened later than the last player update, so hand
+            // it the state kept from the main UI before it paints.
+            mini.SetState(_miniStateJson);
             mini.Show();
             HostLog.Info("Mini player opened.");
 
@@ -369,7 +373,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            _mini?.SetState(payload is { ValueKind: JsonValueKind.Object } body ? body.GetRawText() : null);
+            _miniStateJson = payload is { ValueKind: JsonValueKind.Object } body ? body.GetRawText() : null;
+            _mini?.SetState(_miniStateJson);
         }
         catch (Exception exception)
         {

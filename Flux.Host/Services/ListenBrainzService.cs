@@ -49,7 +49,8 @@ public sealed class ListenBrainzService
             using var request = new HttpRequestMessage(
                 path == "/1/validate-token" ? HttpMethod.Get : HttpMethod.Post,
                 url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            // ListenBrainz expects the "Token" scheme, not "Bearer".
+            request.Headers.Authorization = new AuthenticationHeaderValue("Token", token);
             request.Headers.Accept.ParseAdd("application/json");
 
             if (path == "/1/submit-listens")
