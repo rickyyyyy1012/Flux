@@ -18,12 +18,14 @@ const open = ref(true)
 const busy = ref(false)
 
 const playlists = computed(() => library.playlists)
+const firstPlaylistId = DEMO_PLAYLISTS[0]?.id ?? ''
 
 function pickTheme(id: ThemeId): void {
   settings.setTheme(id)
 }
 
 function openPlaylist(id: string): void {
+  if (!id) return
   void router.push(`/playlist/${id}`)
 }
 
@@ -61,6 +63,15 @@ async function triggerError(): Promise<void> {
     <div v-if="open" class="demo__body">
       <p class="demo__note">
         No Apple Music account is used. Names, playlists and covers are fake.
+      </p>
+
+      <p class="demo__label">Try it</p>
+      <button class="demo__link" type="button" @click="openPlaylist(firstPlaylistId)">
+        Open the Late Night Drive playlist
+      </button>
+      <p class="demo__hint">
+        Click a track row once to start it. Then press Tab to walk the page: the focused row or
+        button shows a coloured ring.
       </p>
 
       <p class="demo__label">Theme</p>
