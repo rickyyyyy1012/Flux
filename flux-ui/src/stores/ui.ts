@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-/** Small shared UI state: the Ctrl+K box, the queue panel and the shortcut toast. */
+/** Small shared UI state: the Ctrl+K box, the queue panel, the guide and the toast. */
 export const useUiStore = defineStore('ui', () => {
   const paletteOpen = ref(false)
   const queueOpen = ref(false)
+  const guideOpen = ref(false)
   const toast = ref<string | null>(null)
   let toastTimer: number | undefined
 
@@ -28,6 +29,14 @@ export const useUiStore = defineStore('ui', () => {
     queueOpen.value = false
   }
 
+  function openGuide(): void {
+    guideOpen.value = true
+  }
+
+  function closeGuide(): void {
+    guideOpen.value = false
+  }
+
   function showToast(text: string): void {
     toast.value = text
     window.clearTimeout(toastTimer)
@@ -37,12 +46,15 @@ export const useUiStore = defineStore('ui', () => {
   return {
     paletteOpen,
     queueOpen,
+    guideOpen,
     toast,
     openPalette,
     closePalette,
     togglePalette,
     toggleQueue,
     closeQueue,
+    openGuide,
+    closeGuide,
     showToast,
   }
 })

@@ -12,12 +12,14 @@ import pkg from '../../package.json'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useListeningStore } from '@/stores/listening'
+import { useUiStore } from '@/stores/ui'
 import { THEMES, useSettingsStore, type CoverSize } from '@/stores/settings'
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
 const library = useLibraryStore()
 const listening = useListeningStore()
+const ui = useUiStore()
 
 const refreshing = ref(false)
 const confirmingClear = ref(false)
@@ -234,6 +236,20 @@ async function refreshLibrary(): Promise<void> {
           <span class="keys__action">{{ shortcut.action }}</span>
         </li>
       </ul>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Getting started</h2>
+        <p>The welcome guide opens once on a new install. Watch it again here.</p>
+      </div>
+
+      <div class="action">
+        <button class="action__button" type="button" @click="ui.openGuide()">
+          <Sparkles :size="14" :stroke-width="2" />
+          <span>Show the welcome guide again</span>
+        </button>
+      </div>
     </section>
 
     <section class="panel">

@@ -114,6 +114,10 @@ async function run(item: CommandItem): Promise<void> {
       void router.push('/listening')
       return
     }
+    if (item.id === 'action:help') {
+      void router.push('/help')
+      return
+    }
     if (item.id === 'action:theme') {
       const index = THEMES.findIndex((theme) => theme.id === settings.theme)
       const next = THEMES[(index + 1) % THEMES.length]

@@ -6,6 +6,7 @@ import AppSidebar from '@/components/AppSidebar.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
+import WelcomeGuide from '@/components/WelcomeGuide.vue'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
@@ -18,7 +19,7 @@ import { useUiStore } from '@/stores/ui'
 const route = useRoute()
 const auth = useAuthStore()
 const ui = useUiStore()
-useSettingsStore()
+const settings = useSettingsStore()
 const scroller = ref<HTMLElement | null>(null)
 
 onMounted(() => {
@@ -26,6 +27,8 @@ onMounted(() => {
   startDiscordPresence()
   startListeningTracker()
   startGlobalShortcuts()
+  // First start only: the guide saves "finished" so it never opens again.
+  if (!settings.guideFinished) ui.openGuide()
 })
 
 watch(
@@ -55,6 +58,7 @@ watch(
 
     <PlayerBar />
     <CommandPalette />
+    <WelcomeGuide v-if="ui.guideOpen" />
 
     <!-- Shortcut feedback for volume, seek, mute and theme changes. -->
     <Transition name="toast">

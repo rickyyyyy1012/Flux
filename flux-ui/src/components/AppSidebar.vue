@@ -2,6 +2,7 @@
 import {
   AudioLines,
   ChartColumn,
+  CircleHelp,
   EllipsisVertical,
   Heart,
   Home,
@@ -195,6 +196,14 @@ function isActive(path: string): boolean {
         >
           <Settings2 :size="15" :stroke-width="1.8" />
           <span>Settings</span>
+        </RouterLink>
+        <RouterLink
+          to="/help"
+          class="settings-link"
+          :class="{ 'settings-link--active': route.name === 'help' }"
+        >
+          <CircleHelp :size="15" :stroke-width="1.8" />
+          <span>Help</span>
         </RouterLink>
       </div>
     </div>
