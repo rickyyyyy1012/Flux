@@ -57,8 +57,9 @@ export function startGlobalShortcuts(): void {
 
     if (isTypingTarget(event.target)) return
 
-    // The queue panel closes from anywhere, including its own buttons.
-    if (key === 'Escape' && ui.queueOpen) {
+    // The queue panel closes from anywhere, including its own buttons, but never
+    // while a name field is being edited: Esc there only cancels the edit.
+    if (key === 'Escape' && ui.queueOpen && !isTypingTarget(event.target)) {
       event.preventDefault()
       ui.closeQueue()
       return
