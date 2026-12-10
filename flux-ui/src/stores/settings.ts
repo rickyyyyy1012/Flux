@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
+import type { Track } from '@/types'
+import { isHost } from '@/services/ipc'
+import { setLibrarySongRating } from '@/services/ratings'
 import { ACCENT_VARS, accentTokens, normalizeAccent } from '@/utils/accent'
 
 export type ThemeId =
@@ -46,6 +49,9 @@ interface PersistedSettings {
   coverSize: CoverSize
   discordPresence: boolean
   accent: string | null
+  /** Liked songs, newest first. Apple has no endpoint that lists ratings, so
+   *  this saved list is what the Liked Songs page reads. */
+  likes: Track[]
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -57,10 +63,32 @@ const DEFAULTS: PersistedSettings = {
   coverSize: 200,
   discordPresence: false,
   accent: null,
+  likes: [],
 }
 
 function isTheme(value: unknown): value is ThemeId {
   return THEMES.some((theme) => theme.id === value)
+}
+
+/** Saved likes come from storage, so every field is checked. */
+function readLikes(value: unknown): Track[] {
+  if (!Array.isArray(value)) return []
+  const rows: Track[] = []
+  for (const item of value) {
+    const track = item as Partial<Track>
+    if (typeof track?.id !== 'string' || typeof track.title !== 'string') continue
+    rows.push({
+      id: track.id,
+      appleId: typeof track.appleId === 'string' ? track.appleId : undefined,
+      title: track.title,
+      artist: typeof track.artist === 'string' ? track.artist : '',
+      album: typeof track.album === 'string' ? track.album : '',
+      durationMs: typeof track.durationMs === 'number' ? track.durationMs : 0,
+      hue: typeof track.hue === 'number' ? track.hue : 0,
+      artworkUrl: typeof track.artworkUrl === 'string' ? track.artworkUrl : undefined,
+    })
+  }
+  return rows
 }
 
 function readStored(): PersistedSettings {
@@ -85,6 +113,7 @@ function readStored(): PersistedSettings {
           ? parsed.discordPresence
           : DEFAULTS.discordPresence,
       accent: normalizeAccent(parsed.accent),
+      likes: readLikes(parsed.likes),
     }
   } catch {
     return { ...DEFAULTS }
@@ -103,6 +132,32 @@ export const useSettingsStore = defineStore('settings', () => {
   const discordPresence = ref(stored.discordPresence)
   /** A custom accent in `#rrggbb`; null follows the theme accent. */
   const accent = ref<string | null>(stored.accent)
+  /** Liked songs, newest first. */
+  const likes = ref<Track[]>(stored.likes)
+
+  function isLiked(track: Track): boolean {
+    return likes.value.some(
+      (item) => item.id === track.id || (Boolean(track.appleId) && item.appleId === track.appleId),
+    )
+  }
+
+  /**
+   * Adds or removes a like and returns the new state. The saved list is the
+   * source of truth, because Apple Music has no endpoint that lists ratings.
+   * A matching rating is also sent to Apple when the desktop host runs with a
+   * real account; the demo keeps likes in this browser only.
+   */
+  function toggleLike(track: Track): boolean {
+    const at = likes.value.findIndex(
+      (item) => item.id === track.id || (Boolean(track.appleId) && item.appleId === track.appleId),
+    )
+    const next = at < 0
+    // A new array, so the save watcher sees the change.
+    likes.value =
+      at >= 0 ? likes.value.filter((_item, index) => index !== at) : [track, ...likes.value]
+    if (isHost) void setLibrarySongRating(track.id, next)
+    return next
+  }
 
   const activeTheme = computed(
     () => THEMES.find((item) => item.id === theme.value) ?? THEMES[0],
@@ -142,6 +197,7 @@ export const useSettingsStore = defineStore('settings', () => {
       coverSize: coverSize.value,
       discordPresence: discordPresence.value,
       accent: accent.value,
+      likes: likes.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -161,6 +217,7 @@ export const useSettingsStore = defineStore('settings', () => {
       coverSize,
       discordPresence,
       accent,
+      likes,
     ],
     persist,
   )
@@ -175,8 +232,11 @@ export const useSettingsStore = defineStore('settings', () => {
     discordPresence,
     accent,
     activeTheme,
+    likes,
     setTheme,
     setAccent,
     resetAccent,
+    isLiked,
+    toggleLike,
   }
 })
