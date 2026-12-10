@@ -20,8 +20,8 @@ internal enum TrayMenuIcon
 
 /// <summary>
 /// One set of colours, fonts and sizes for the tray menu. It is rebuilt when the
-/// app language, accent or display scale changes, so the menu always matches the
-/// window at the current DPI.
+/// app palette or display scale changes, so the menu matches the active theme at
+/// the current DPI.
 /// </summary>
 internal sealed class TrayMenuTheme : IDisposable
 {
@@ -30,7 +30,6 @@ internal sealed class TrayMenuTheme : IDisposable
     public Color Text { get; init; } = ColorTranslator.FromHtml("#f4f5f8");
     public Color Muted { get; init; } = ColorTranslator.FromHtml("#8b91a1");
     public Color Dim { get; init; } = ColorTranslator.FromHtml("#5c6273");
-    public Color Accent { get; init; } = ColorTranslator.FromHtml("#fa2d48");
     public Color Hover { get; init; } = ColorTranslator.FromHtml("#3a1c28");
     public Color Separator { get; init; } = ColorTranslator.FromHtml("#242732");
     public float Scale { get; init; } = 1f;
@@ -39,25 +38,37 @@ internal sealed class TrayMenuTheme : IDisposable
     public Font ShortcutFont { get; init; } =
         SystemFonts.MenuFont ?? new Font("Segoe UI", 9f);
 
-    /// <summary>A new theme at one scale, with the app colours and accent.</summary>
-    public static TrayMenuTheme Create(float scale, Color accent)
+    /// <summary>A new theme at one scale, with the palette from the app.</summary>
+    public static TrayMenuTheme Create(float scale, TrayAppearance appearance)
     {
         scale = Math.Clamp(scale, 1f, 3f);
-        var surface = ColorTranslator.FromHtml("#161922");
+        var surface = Parse(appearance.Surface, "#161922");
+        var accent = Parse(appearance.Accent, "#fa2d48");
         return new TrayMenuTheme
         {
             Scale = scale,
             Surface = surface,
             Border = Blend(surface, Color.White, 0.12f),
-            Text = ColorTranslator.FromHtml("#f4f5f8"),
-            Muted = ColorTranslator.FromHtml("#8b91a1"),
-            Dim = ColorTranslator.FromHtml("#5c6273"),
-            Accent = accent,
+            Text = Parse(appearance.Text, "#f4f5f8"),
+            Muted = Parse(appearance.Muted, "#8b91a1"),
+            Dim = Parse(appearance.Dim, "#5c6273"),
             Hover = Blend(surface, accent, 0.16f),
             Separator = Blend(surface, Color.White, 0.08f),
             Font = new Font("Segoe UI", 12f * scale, FontStyle.Regular, GraphicsUnit.Pixel),
             ShortcutFont = new Font("Segoe UI", 11f * scale, FontStyle.Regular, GraphicsUnit.Pixel),
         };
+    }
+
+    private static Color Parse(string value, string fallback)
+    {
+        try
+        {
+            return ColorTranslator.FromHtml(value);
+        }
+        catch
+        {
+            return ColorTranslator.FromHtml(fallback);
+        }
     }
 
     public int Scaled(float value) => Math.Max(1, (int)Math.Round(value * Scale));
@@ -80,9 +91,9 @@ internal sealed class TrayMenuTheme : IDisposable
 }
 
 /// <summary>
-/// Draws the tray menu in the Flux style: dark card surface, thin border,
-/// rounded rows, accent hover and line icons. The system still owns the popup
-/// window, so there is no open or close animation.
+/// Draws the tray menu in the Flux style: the active theme's card surface, thin
+/// border, rounded rows, accent hover and line icons. The system still owns the
+/// popup window, so there is no open or close animation.
 /// </summary>
 internal sealed class TrayMenuRenderer : ToolStripRenderer
 {
@@ -92,6 +103,8 @@ internal sealed class TrayMenuRenderer : ToolStripRenderer
     {
         _theme = theme;
     }
+
+    public void Dispose() => _theme.Dispose();
 
     public void SetTheme(TrayMenuTheme theme)
     {

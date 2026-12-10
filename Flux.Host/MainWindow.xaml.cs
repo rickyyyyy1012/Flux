@@ -37,13 +37,11 @@ public partial class MainWindow : Window
     private bool _miniAlwaysOnTop = MiniPlayerPlacement.Load()?.OnTop ?? true;
     private bool _hotKeyRegistered;
     private bool _quitting;
-    private string _trayLocale = "en";
-    private string _trayAccent = "#fa2d48";
     private bool _hasTrack;
     private bool _isPlaying;
     private bool _hasQueue;
 
-    /// <summary>The UI language and accent, passed on to the tray menu.</summary>
+    /// <summary>The UI language and palette, passed on to the tray menu.</summary>
     public event EventHandler<TrayAppearance>? TrayAppearanceChanged;
 
     /// <summary>Set before Show() when the app starts in the tray.</summary>
@@ -310,11 +308,6 @@ public partial class MainWindow : Window
     /// <summary>True while the thin player window is open.</summary>
     public bool IsMiniPlayerOpen => _mini is not null;
 
-    /// <summary>The current language and accent, read by the tray menu.</summary>
-    public string TrayLocale => _trayLocale;
-
-    public string TrayAccent => _trayAccent;
-
     /// <summary>Player state for the tray labels and disabled rows.</summary>
     public bool HasTrack => _hasTrack;
 
@@ -338,13 +331,9 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Called by the bridge when the UI language or accent changes.</summary>
-    public void SetTrayAppearance(string? locale, string? accent)
-    {
-        if (!string.IsNullOrWhiteSpace(locale)) _trayLocale = locale == "de" ? "de" : "en";
-        if (!string.IsNullOrWhiteSpace(accent)) _trayAccent = accent;
-        TrayAppearanceChanged?.Invoke(this, new TrayAppearance(_trayLocale, _trayAccent));
-    }
+    /// <summary>Called by the bridge when the UI language or palette changes.</summary>
+    public void SetTrayAppearance(TrayAppearance appearance) =>
+        TrayAppearanceChanged?.Invoke(this, appearance);
 
     /// <summary>Tray row and Ctrl+Shift+M: show the mini player, or close it.</summary>
     public void ToggleMiniPlayer()
@@ -681,5 +670,11 @@ public partial class MainWindow : Window
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 }
 
-/// <summary>One report from the UI: its language and accent colour.</summary>
-public sealed record TrayAppearance(string Locale, string Accent);
+/// <summary>One report from the UI: its language and the card palette.</summary>
+public sealed record TrayAppearance(
+    string Locale = "en",
+    string Accent = "#fa2d48",
+    string Surface = "#161922",
+    string Text = "#f4f5f8",
+    string Muted = "#8b91a1",
+    string Dim = "#5c6273");

@@ -27,8 +27,7 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _quit;
     private readonly ToolStripMenuItem[] _rows;
     private readonly ToolStripSeparator[] _separators;
-    private string _locale = "en";
-    private string _accent = "#fa2d48";
+    private TrayAppearance _appearance = new();
     private float _scale = 1f;
     private bool _disposed;
 
@@ -36,7 +35,7 @@ public sealed class TrayIcon : IDisposable
     {
         _window = window;
 
-        var theme = TrayMenuTheme.Create(1f, ColorTranslator.FromHtml(_accent));
+        var theme = TrayMenuTheme.Create(1f, _appearance);
         _renderer = new TrayMenuRenderer(theme);
 
         _menu = new ContextMenuStrip
@@ -82,14 +81,7 @@ public sealed class TrayIcon : IDisposable
         // Labels, sizes and enabled states are set just before the menu shows, so
         // they always match the language, the scale and the current song.
         _menu.Opening += OnMenuOpening;
-        _menu.Opened += (_, _) =>
-        {
-            // The first paint can run before the fixed row sizes are in place;
-            // one full repaint draws every row.
-            _menu.PerformLayout();
-            _menu.Refresh();
-            ApplyRegion();
-        };
+        _menu.Opened += (_, _) => ApplyRegion();
 
         _notifyIcon = new NotifyIcon
         {
@@ -116,24 +108,33 @@ public sealed class TrayIcon : IDisposable
         return item;
     }
 
-    /// <summary>The UI reports its language and accent so the menu matches the app.</summary>
-    public void ApplyAppearance(string? locale, string? accent)
+    /// <summary>The UI reports its language and palette so the menu matches the app.</summary>
+    public void ApplyAppearance(TrayAppearance appearance)
     {
-        if (!string.IsNullOrWhiteSpace(locale)) _locale = locale == "de" ? "de" : "en";
-        if (TryReadAccent(accent, out var color)) _accent = accent!;
-        HostLog.Info($"Tray menu appearance: language {_locale}, accent {_accent}.");
+        _appearance = _appearance with
+        {
+            // An empty or unknown language keeps the current one.
+            Locale = appearance.Locale is "en" or "de" ? appearance.Locale : _appearance.Locale,
+            Accent = ColorOr(appearance.Accent, _appearance.Accent),
+            Surface = ColorOr(appearance.Surface, _appearance.Surface),
+            Text = ColorOr(appearance.Text, _appearance.Text),
+            Muted = ColorOr(appearance.Muted, _appearance.Muted),
+            Dim = ColorOr(appearance.Dim, _appearance.Dim),
+        };
+        HostLog.Info(
+            $"Tray menu appearance: language {_appearance.Locale}, accent {_appearance.Accent}, surface {_appearance.Surface}.");
     }
 
     private void OnMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        var scale = (float)Math.Clamp(_window.UiScale, 1.0, 3.0);
-        var theme = TrayMenuTheme.Create(scale, ParseAccent());
+        var scale = TrayScale();
+        var theme = TrayMenuTheme.Create(scale, _appearance);
         _renderer.SetTheme(theme);
         _scale = scale;
         _menu.BackColor = theme.Surface;
         _menu.ForeColor = theme.Text;
 
-        var strings = StringsFor(_locale);
+        var strings = StringsFor(_appearance.Locale);
         _show.Text = strings.Show;
         _playPause.Text = _window.IsPlaying ? strings.Pause : strings.Play;
         _playPause.Tag = _window.IsPlaying ? TrayMenuIcon.Pause : TrayMenuIcon.Play;
@@ -229,14 +230,35 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    private Color ParseAccent()
+    /// <summary>
+    /// The tray sits on the taskbar, which can be on another monitor than the
+    /// window. Take the scale from the taskbar, not from the app window.
+    /// </summary>
+    private float TrayScale()
     {
-        return TryReadAccent(_accent, out var color) ? color : ColorTranslator.FromHtml("#fa2d48");
+        try
+        {
+            var taskbar = FindWindow("Shell_TrayWnd", null);
+            if (taskbar != IntPtr.Zero)
+            {
+                var dpi = GetDpiForWindow(taskbar);
+                if (dpi > 0) return Math.Clamp(dpi / 96f, 1f, 3f);
+            }
+        }
+        catch
+        {
+            // Fall back to the window scale.
+        }
+
+        return (float)Math.Clamp(_window.UiScale, 1.0, 3.0);
     }
 
-    private static bool TryReadAccent(string? value, out Color color)
+    private static string ColorOr(string? value, string fallback) =>
+        TryReadColor(value, out _) ? value! : fallback;
+
+    private static bool TryReadColor(string? value, out Color color)
     {
-        color = ColorTranslator.FromHtml("#fa2d48");
+        color = Color.Empty;
         if (value is null || value.Length != 7 || value[0] != '#') return false;
         if (!int.TryParse(value[1..], System.Globalization.NumberStyles.HexNumber, null, out _)) return false;
         try
@@ -303,6 +325,7 @@ public sealed class TrayIcon : IDisposable
         {
             _notifyIcon.Visible = false;
             _notifyIcon.ContextMenuStrip?.Dispose();
+            _renderer.Dispose();
             _notifyIcon.Dispose();
             HostLog.Info("Tray icon removed.");
         }
@@ -325,6 +348,12 @@ public sealed class TrayIcon : IDisposable
         string NextKey,
         string PreviousKey,
         string MiniKey);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindow(string? className, string? windowName);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr handle);
 
     [DllImport("gdi32.dll")]
     private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);

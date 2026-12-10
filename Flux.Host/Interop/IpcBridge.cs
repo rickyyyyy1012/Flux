@@ -105,9 +105,13 @@ public sealed class IpcBridge : IDisposable
                 break;
 
             case "ui:appearance":
-                _window.SetTrayAppearance(
+                _window.SetTrayAppearance(new TrayAppearance(
                     ReadString(message.Payload, "locale", 8),
-                    ReadString(message.Payload, "accent", 9));
+                    ReadString(message.Payload, "accent", 9),
+                    ReadString(message.Payload, "surface", 9),
+                    ReadString(message.Payload, "text", 9),
+                    ReadString(message.Payload, "muted", 9),
+                    ReadString(message.Payload, "dim", 9)));
                 break;
 
             case "mini:toggle":

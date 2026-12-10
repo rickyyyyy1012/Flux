@@ -31,17 +31,23 @@ export function startTrayCommands(): void {
   const player = usePlayerStore()
   const settings = useSettingsStore()
 
-  // The tray menu is drawn by the host, so it needs the language and the accent
-  // from the UI. It updates at once when either one changes.
+  // The tray menu is drawn by the host, so it needs the language and the card
+  // palette from the UI. It updates at once when either one changes.
   watch(
-    [() => settings.locale, () => settings.accent, () => settings.activeTheme.accent],
+    [() => settings.locale, () => settings.theme, () => settings.accent],
     () => {
+      const styles = getComputedStyle(document.documentElement)
+      const color = (name: string) => styles.getPropertyValue(name).trim()
       postToHost('ui:appearance', {
         locale: settings.locale,
-        accent: settings.accent ?? settings.activeTheme.accent,
+        accent: color('--accent'),
+        surface: color('--bg-card'),
+        text: color('--text-primary'),
+        muted: color('--text-muted'),
+        dim: color('--text-dim'),
       })
     },
-    { immediate: true },
+    { immediate: true, flush: 'post' },
   )
 
   onHostMessage((message) => {
