@@ -2,6 +2,7 @@
 import { Check, RefreshCw, ShieldCheck, Sparkles, LogOut } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 
+import AccentPicker from '@/components/AccentPicker.vue'
 import FluxMark from '@/components/FluxMark.vue'
 import SpringToggle from '@/components/SpringToggle.vue'
 import { requestAppInfo, type AppInfo } from '@/services/ipc'
@@ -121,6 +122,16 @@ async function refreshLibrary(): Promise<void> {
             <Check :size="11" :stroke-width="3" />
           </span>
         </button>
+      </div>
+
+      <div class="accent-block">
+        <div class="accent-block__head">
+          <p class="accent-block__title">Accent colour</p>
+          <p class="accent-block__hint">
+            Buttons, the playing row, the progress bar and focus rings use this colour.
+          </p>
+        </div>
+        <AccentPicker />
       </div>
     </section>
 
@@ -500,7 +511,7 @@ async function refreshLibrary(): Promise<void> {
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  color: #fff;
+  color: var(--accent-ink);
   background: var(--accent);
   box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.7);
 }
@@ -722,7 +733,7 @@ async function refreshLibrary(): Promise<void> {
 
 .signout:focus-visible,
 .signin:focus-visible {
-  outline: 2px solid var(--flux-accent);
+  outline: 2px solid var(--flux-focus);
   outline-offset: 2px;
 }
 
@@ -789,6 +800,27 @@ async function refreshLibrary(): Promise<void> {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+}
+
+/* Accent colour */
+.accent-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.accent-block__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.accent-block__hint {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-dim);
 }
 
 @media (max-width: 980px) {
