@@ -5,6 +5,7 @@ All notable changes to Flux. This is the first update since v1.0.0.
 ## Unreleased
 
 - The project now has an MIT licence.
+- Third-party notices now cover the packages that ship with Flux.
 
 ## 1.1.0 — 2026-12-10
 

@@ -262,7 +262,7 @@ docs/screenshots/          README screenshots
 
 Flux is released under the MIT licence. See [LICENSE](LICENSE) for the full text.
 
-Third-party libraries and services keep their own licences and terms.
+Third-party libraries and services keep their own licences and terms. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the notices of the packages that ship with Flux.
 
 ## Notes
 
