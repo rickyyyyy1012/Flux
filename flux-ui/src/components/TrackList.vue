@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Disc3, EllipsisVertical, Heart, Pause, Play } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
 import ExplicitBadge from './ExplicitBadge.vue'
@@ -34,6 +34,8 @@ const library = useLibraryStore()
 const menu = ref<{ x: number; y: number; track: Track } | null>(null)
 /** "track" shows the actions; "playlists" shows the list to add the song to. */
 const menuStage = ref<'track' | 'playlists'>('track')
+const menuEl = ref<HTMLElement | null>(null)
+let menuTrigger: HTMLElement | null = null
 
 /** Above this many rows the list only draws what is on screen. */
 const VIRTUAL_THRESHOLD = 60
@@ -74,28 +76,41 @@ function likeLabel(track: Track): string {
   return t(settings.isLiked(track) ? 'Remove like' : 'Like song')
 }
 
-function clampMenu(x: number, y: number, track: Track): void {
+/** Put keyboard focus on the first action, so the menu is usable without a mouse. */
+function focusMenuFirst(): void {
+  void nextTick(() => {
+    menuEl.value?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  })
+}
+
+function clampMenu(x: number, y: number, track: Track, trigger: HTMLElement | null = null): void {
   menuStage.value = 'track'
+  menuTrigger = trigger
   menu.value = {
-    x: Math.min(x, window.innerWidth - 216),
-    y: Math.min(y, window.innerHeight - 212),
+    x: Math.max(8, Math.min(x, window.innerWidth - 212)),
+    y: Math.max(8, Math.min(y, window.innerHeight - 212)),
     track,
   }
+  focusMenuFirst()
 }
 
 function openMenu(event: MouseEvent, track: Track): void {
-  clampMenu(event.clientX, event.clientY, track)
+  clampMenu(event.clientX, event.clientY, track, event.currentTarget as HTMLElement)
 }
 
-/** The hover button opens the same menu under the row. */
-function openMenuFromButton(event: MouseEvent, track: Track): void {
+/** The hover button opens or closes the same menu under the row. */
+function toggleMenuFromButton(event: MouseEvent, track: Track): void {
+  if (menu.value?.track.id === track.id) {
+    closeMenu(true)
+    return
+  }
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  clampMenu(rect.left - 120, rect.bottom + 6, track)
+  clampMenu(rect.right - 204, rect.bottom + 6, track, event.currentTarget as HTMLElement)
 }
 
 function runMenu(mode: 'next' | 'queue'): void {
   const track = menu.value?.track
-  menu.value = null
+  closeMenu(true)
   if (!track) return
   if (mode === 'next') {
     player.insertNext(track)
@@ -108,7 +123,7 @@ function runMenu(mode: 'next' | 'queue'): void {
 
 function addToPlaylist(target: Playlist): void {
   const track = menu.value?.track
-  menu.value = null
+  closeMenu(true)
   if (!track) return
   if (!library.addTrackToPlaylist(target.id, track)) return
   ui.showToast(t('Added to “{name}”', { name: target.name }))
@@ -118,7 +133,7 @@ function addToPlaylist(target: Playlist): void {
 function removeFromPlaylist(): void {
   const track = menu.value?.track
   const playlist = props.playlist
-  menu.value = null
+  closeMenu(true)
   if (!track || !playlist) return
   if (!library.removeTrackFromPlaylist(playlist.id, track.id)) return
   ui.showToast(t('Removed from “{name}”', { name: playlist.name }))
@@ -126,28 +141,48 @@ function removeFromPlaylist(): void {
 
 /** A click anywhere else, Esc or a scroll closes the menu. */
 function onPointerDown(event: PointerEvent): void {
-  if ((event.target as HTMLElement | null)?.closest('.row-menu')) return
-  menu.value = null
+  const target = event.target as HTMLElement | null
+  // The dots handle their own click; closing here would reopen the menu.
+  if (target?.closest('.row-menu') || target?.closest('.track-more')) return
+  closeMenu(false)
 }
 
 function onEscape(event: KeyboardEvent): void {
-  if (event.key === 'Escape') menu.value = null
+  if (event.key !== 'Escape' || !menu.value) return
+  event.preventDefault()
+  closeMenu(true)
 }
 
-function closeMenu(): void {
-  menu.value = null
+function onScroll(event: Event): void {
+  // The menu may scroll its own playlist list; that must not close it.
+  if (menuEl.value && event.target instanceof Node && menuEl.value.contains(event.target)) return
+  closeMenu(false)
 }
+
+function closeMenu(restoreFocus = false): void {
+  if (!menu.value) return
+  const trigger = menuTrigger
+  menu.value = null
+  menuStage.value = 'track'
+  if (restoreFocus && trigger?.isConnected) {
+    requestAnimationFrame(() => trigger.focus())
+  }
+}
+
+watch(menuStage, () => {
+  if (menu.value) focusMenuFirst()
+})
 
 onMounted(() => {
   document.addEventListener('pointerdown', onPointerDown)
   document.addEventListener('keydown', onEscape)
-  window.addEventListener('scroll', closeMenu, true)
+  window.addEventListener('scroll', onScroll, true)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown)
   document.removeEventListener('keydown', onEscape)
-  window.removeEventListener('scroll', closeMenu, true)
+  window.removeEventListener('scroll', onScroll, true)
 })
 
 function onPlay(index: number): void {
@@ -275,7 +310,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
           type="button"
           :aria-label="t('More for {title}', { title: row.track.title })"
           :title="t('More')"
-          @click.stop="openMenuFromButton($event, row.track)"
+          aria-haspopup="menu"
+          :aria-expanded="menu?.track.id === row.track.id"
+          @click.stop="toggleMenuFromButton($event, row.track)"
         >
           <EllipsisVertical :size="14" :stroke-width="2" />
         </button>
@@ -308,12 +345,14 @@ async function moveFocus(index: number, step: number): Promise<void> {
   </div>
 
   <Teleport to="body">
-    <div
-      v-if="menu"
-      class="row-menu"
-      role="menu"
-      :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
-    >
+    <Transition name="row-menu">
+      <div
+        v-if="menu"
+        ref="menuEl"
+        class="row-menu"
+        role="menu"
+        :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
+      >
       <template v-if="menuStage === 'track'">
         <p class="row-menu__title u-clip">{{ menu.track.title }}</p>
         <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('next')">
@@ -357,8 +396,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
         <button class="row-menu__item row-menu__item--back" type="button" role="menuitem" @click="menuStage = 'track'">
           {{ t('Back') }}
         </button>
-      </template>
-    </div>
+        </template>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -666,6 +706,27 @@ async function moveFocus(index: number, step: number): Promise<void> {
   background: var(--bg-card);
   border: 1px solid var(--border-hairline-strong);
   box-shadow: 0 22px 50px -26px rgba(0, 0, 0, 0.95);
+  transform-origin: top right;
+}
+
+.row-menu-enter-active,
+.row-menu-leave-active {
+  transition:
+    opacity 140ms ease,
+    transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.row-menu-enter-from,
+.row-menu-leave-to {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-menu-enter-active,
+  .row-menu-leave-active {
+    transition: none;
+  }
 }
 
 .row-menu__title {

@@ -30,9 +30,6 @@ const auth = useAuthStore()
 const library = useLibraryStore()
 const ui = useUiStore()
 
-/** A stable first letter, independent of the interface language. */
-const avatarLetter = computed(() => (auth.displayName.trim()[0] ?? 'A').toUpperCase())
-
 /** The new-playlist field, the inline rename and the open menu. */
 const creating = ref(false)
 const renamingId = ref<string | null>(null)
@@ -184,7 +181,6 @@ function isActive(path: string): boolean {
       </template>
 
       <div v-else class="profile">
-        <span class="profile__avatar">{{ avatarLetter }}</span>
         <div class="profile__meta">
           <p class="profile__name u-clip">{{ t('Signed in') }}</p>
           <p class="profile__status u-clip">
@@ -505,20 +501,6 @@ function isActive(path: string): boolean {
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--flux-hairline);
-}
-
-.profile__avatar {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
-  border-radius: 50%;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #0a0b10;
-  background: linear-gradient(150deg, #f7f8fa, #b9bfcc);
 }
 
 .profile__meta {
