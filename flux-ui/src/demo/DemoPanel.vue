@@ -90,7 +90,7 @@ async function triggerError(): Promise<void> {
       <p class="demo__note">
         No Apple Music account is used. Names, covers, listening numbers and likes are fake
         sample data. The playlists here are local sample data: new playlists, renames and track
-        changes are saved in this browser only, like the likes.
+        changes are saved in this browser only, and so are likes.
       </p>
 
       <p class="demo__label">Try it</p>
