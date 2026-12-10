@@ -1,3 +1,4 @@
+<script setup lang="ts">
 import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 
