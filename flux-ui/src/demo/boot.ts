@@ -10,6 +10,10 @@ import App from '@/App.vue'
 import { router } from '@/router'
 
 import DemoPanel from './DemoPanel.vue'
+import { installDemoListening } from './fakeListening'
+
+// Sample listening numbers must be saved before the stores read them.
+installDemoListening()
 
 const pinia = createPinia()
 
