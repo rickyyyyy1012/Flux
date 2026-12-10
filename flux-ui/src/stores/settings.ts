@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
+import { ACCENT_VARS, accentTokens, normalizeAccent } from '@/utils/accent'
+
 export type ThemeId =
   | 'obsidian'
   | 'midnight'
@@ -43,6 +45,7 @@ interface PersistedSettings {
   gaplessPreload: boolean
   coverSize: CoverSize
   discordPresence: boolean
+  accent: string | null
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -53,6 +56,7 @@ const DEFAULTS: PersistedSettings = {
   gaplessPreload: true,
   coverSize: 200,
   discordPresence: false,
+  accent: null,
 }
 
 function isTheme(value: unknown): value is ThemeId {
@@ -80,6 +84,7 @@ function readStored(): PersistedSettings {
         typeof parsed.discordPresence === 'boolean'
           ? parsed.discordPresence
           : DEFAULTS.discordPresence,
+      accent: normalizeAccent(parsed.accent),
     }
   } catch {
     return { ...DEFAULTS }
@@ -96,6 +101,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const gaplessPreload = ref(stored.gaplessPreload)
   const coverSize = ref<CoverSize>(stored.coverSize)
   const discordPresence = ref(stored.discordPresence)
+  /** A custom accent in `#rrggbb`; null follows the theme accent. */
+  const accent = ref<string | null>(stored.accent)
 
   const activeTheme = computed(
     () => THEMES.find((item) => item.id === theme.value) ?? THEMES[0],
@@ -105,10 +112,24 @@ export const useSettingsStore = defineStore('settings', () => {
     if (isTheme(next)) theme.value = next
   }
 
+  function setAccent(next: string): void {
+    const hex = normalizeAccent(next)
+    if (hex) accent.value = hex
+  }
+
+  function resetAccent(): void {
+    accent.value = null
+  }
+
   function apply(): void {
     const root = document.documentElement
     root.dataset.theme = theme.value
     root.classList.toggle('reduce-motion', reducedMotion.value)
+    const tokens = accent.value ? accentTokens(accent.value) : null
+    for (const name of ACCENT_VARS) {
+      if (tokens) root.style.setProperty(name, tokens[name])
+      else root.style.removeProperty(name)
+    }
   }
 
   function persist(): void {
@@ -120,6 +141,7 @@ export const useSettingsStore = defineStore('settings', () => {
       gaplessPreload: gaplessPreload.value,
       coverSize: coverSize.value,
       discordPresence: discordPresence.value,
+      accent: accent.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -128,7 +150,7 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  watch([theme, reducedMotion], apply, { immediate: true })
+  watch([theme, reducedMotion, accent], apply, { immediate: true })
   watch(
     [
       theme,
@@ -138,6 +160,7 @@ export const useSettingsStore = defineStore('settings', () => {
       gaplessPreload,
       coverSize,
       discordPresence,
+      accent,
     ],
     persist,
   )
@@ -150,7 +173,10 @@ export const useSettingsStore = defineStore('settings', () => {
     gaplessPreload,
     coverSize,
     discordPresence,
+    accent,
     activeTheme,
     setTheme,
+    setAccent,
+    resetAccent,
   }
 })
