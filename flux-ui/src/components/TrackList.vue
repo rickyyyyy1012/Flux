@@ -12,6 +12,8 @@ import { formatDuration } from '@/utils/format'
 const props = defineProps<{
   tracks: Track[]
   showAlbum?: boolean
+  /** Playlist position per row (zero-based); omitted rows count 1, 2, 3… */
+  positions?: number[]
 }>()
 
 const emit = defineEmits<{ play: [index: number] }>()
@@ -62,7 +64,7 @@ function onPlay(index: number): void {
               :playing="player.isPlaying"
             />
             <span v-else class="track__number">
-              {{ String(index + 1).padStart(2, '0') }}
+              {{ String((positions?.[index] ?? index) + 1).padStart(2, '0') }}
             </span>
             <span class="track__play" aria-hidden="true">
               <Play :size="12" fill="currentColor" :stroke-width="0" />
