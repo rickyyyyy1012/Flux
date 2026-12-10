@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next'
-import { computed, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 
 import PlaylistHero from '@/components/PlaylistHero.vue'
 import TrackList from '@/components/TrackList.vue'
+import TrackToolbar from '@/components/TrackToolbar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
+import { orderTracks, type SortKey } from '@/utils/trackOrder'
 
 const props = defineProps<{ id: string }>()
 
@@ -21,6 +23,20 @@ const loadingTracks = computed(() =>
   playlist.value ? Boolean(library.trackLoading[playlist.value.id]) : false,
 )
 
+/* Filter and sort live with this view only, so every playlist opens clean. */
+const query = ref('')
+const sortKey = ref<SortKey>('default')
+const ascending = ref(true)
+
+const visible = computed(() =>
+  orderTracks(playlist.value?.tracks ?? [], query.value, sortKey.value, ascending.value),
+)
+const visibleTracks = computed(() => visible.value.map((row) => row.track))
+/** Unsorted lists keep the playlist position; sorted ones count their own rows. */
+const positionNumbers = computed(() =>
+  sortKey.value === 'default' ? visible.value.map((row) => row.position) : undefined,
+)
+
 watchEffect(() => {
   if (auth.isSignedIn && playlist.value && !playlist.value.tracksLoaded) {
     void library.ensureTracks(playlist.value)
@@ -28,8 +44,15 @@ watchEffect(() => {
 })
 
 function playAt(index: number): void {
-  if (!playlist.value) return
-  void player.playPlaylist(playlist.value, index)
+  const row = visible.value[index]
+  if (!playlist.value || !row) return
+  void player.playPlaylist(playlist.value, row.position)
+}
+
+function resetView(): void {
+  query.value = ''
+  sortKey.value = 'default'
+  ascending.value = true
 }
 </script>
 
@@ -51,7 +74,25 @@ function playAt(index: number): void {
       <p v-else-if="!playlist.tracks.length" class="playlist__status">
         {{ auth.isSignedIn ? 'This playlist has no tracks.' : 'Sign in to load this playlist.' }}
       </p>
-      <TrackList v-else :tracks="playlist.tracks" @play="playAt" />
+      <template v-else>
+        <TrackToolbar
+          v-model:query="query"
+          v-model:sortKey="sortKey"
+          v-model:ascending="ascending"
+          :shown="visible.length"
+          :total="playlist.tracks.length"
+          @reset="resetView"
+        />
+        <p v-if="!visible.length" class="playlist__status">
+          No tracks match “{{ query.trim() }}”.
+        </p>
+        <TrackList
+          v-else
+          :tracks="visibleTracks"
+          :positions="positionNumbers"
+          @play="playAt"
+        />
+      </template>
     </div>
   </section>
 
