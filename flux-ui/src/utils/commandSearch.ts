@@ -31,6 +31,7 @@ export interface CommandResults {
 
 export const COMMAND_ACTIONS: CommandItem[] = [
   { id: 'action:settings', kind: 'action', title: 'Go to Settings', subtitle: 'Open Settings' },
+  { id: 'action:help', kind: 'action', title: 'Go to Help', subtitle: 'Sign in, shortcuts, data and fixes' },
   {
     id: 'action:listening',
     kind: 'action',

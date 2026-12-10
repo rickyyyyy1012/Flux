@@ -55,6 +55,9 @@ export function startGlobalShortcuts(): void {
       return
     }
 
+    // The welcome guide owns every key while it is open: Esc and Tab stay inside.
+    if (ui.guideOpen) return
+
     if (isTypingTarget(event.target)) return
 
     // The queue panel closes from anywhere, including its own buttons, but never
