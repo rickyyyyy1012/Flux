@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import type { Playlist } from '@/types'
+import { t } from '@/i18n'
 
 /** Rename and Delete for one playlist, drawn at the pointer or the button. */
 const props = defineProps<{ playlist: Playlist; x: number; y: number }>()
@@ -41,7 +42,7 @@ onBeforeUnmount(() => {
       <template v-if="!confirming">
         <p class="playlist-menu__title u-clip">{{ playlist.name }}</p>
         <button class="playlist-menu__item" type="button" role="menuitem" @click="emit('rename')">
-          Rename
+          {{ t('Rename') }}
         </button>
         <button
           class="playlist-menu__item playlist-menu__item--danger"
@@ -49,21 +50,27 @@ onBeforeUnmount(() => {
           role="menuitem"
           @click="confirming = true"
         >
-          Delete
+          {{ t('Delete') }}
         </button>
       </template>
 
       <template v-else>
-        <p class="playlist-menu__title u-clip">Delete “{{ playlist.name }}”?</p>
-        <p class="playlist-menu__note">It goes from this app only. This cannot be undone.</p>
+        <p class="playlist-menu__title u-clip">
+          {{ t('Delete “{name}”?', { name: playlist.name }) }}
+        </p>
+        <p class="playlist-menu__note">
+          {{ t('It goes from this app only. This cannot be undone.') }}
+        </p>
         <div class="playlist-menu__row">
-          <button class="playlist-menu__btn" type="button" @click="confirming = false">Cancel</button>
+          <button class="playlist-menu__btn" type="button" @click="confirming = false">
+            {{ t('Cancel') }}
+          </button>
           <button
             class="playlist-menu__btn playlist-menu__btn--danger"
             type="button"
             @click="emit('delete')"
           >
-            Delete
+            {{ t('Delete') }}
           </button>
         </div>
       </template>

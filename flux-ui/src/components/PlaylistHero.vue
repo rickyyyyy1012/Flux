@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 
 import CoverArt from './CoverArt.vue'
 import type { Playlist } from '@/types'
+import { t } from '@/i18n'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
@@ -75,7 +76,8 @@ const canPlay = computed(
 
 const metaLine = computed(() => {
   const parts: string[] = ['Apple Music']
-  if (props.playlist.trackCount > 0) parts.push(`${props.playlist.trackCount} songs`)
+  if (props.playlist.trackCount > 0)
+    parts.push(t('{count} songs', { count: props.playlist.trackCount }))
   if (totalMs.value > 0) parts.push(formatLongDuration(totalMs.value))
   return parts
 })
@@ -122,7 +124,7 @@ function shuffle(): void {
         <div class="hero__actions">
           <button class="btn btn--primary" type="button" :disabled="loading || !canPlay" @click="playAll">
             <Play :size="15" fill="currentColor" :stroke-width="0" />
-            <span>{{ isThisPlaying ? 'Playing' : loading ? 'Loading' : 'Play All' }}</span>
+            <span>{{ isThisPlaying ? t('Playing') : loading ? t('Loading') : t('Play All') }}</span>
           </button>
           <button
             class="btn btn--ghost"
@@ -131,7 +133,7 @@ function shuffle(): void {
             @click="shuffle"
           >
             <Shuffle :size="15" :stroke-width="1.9" />
-            <span>Shuffle</span>
+            <span>{{ t('Shuffle') }}</span>
           </button>
         </div>
       </div>
