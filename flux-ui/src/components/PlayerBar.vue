@@ -1,5 +1,4 @@
-<script setup lang="ts">
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-vue-next'
+import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import CoverArt from './CoverArt.vue'
@@ -33,6 +32,29 @@ function onVolume(value: number | null): void {
 
 <template>
   <footer class="player">
+    <!-- Playback errors float above the bar, so they never change its height. -->
+    <Transition name="notice">
+      <div
+        v-if="player.error"
+        class="notice"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="notice__copy">
+          <p class="notice__title">Could not play this track</p>
+          <p class="notice__detail">{{ player.error }}</p>
+        </div>
+        <button
+          class="notice__close"
+          type="button"
+          aria-label="Dismiss playback error"
+          @click="player.dismissError()"
+        >
+          <X :size="13" :stroke-width="2" />
+        </button>
+      </div>
+    </Transition>
+
     <!-- Left 25%: now playing -->
     <div class="player__now">
       <template v-if="player.currentTrack">
@@ -145,7 +167,80 @@ function onVolume(value: number | null): void {
   border-top: 1px solid var(--flux-hairline);
   backdrop-filter: blur(30px) saturate(140%);
   z-index: 20;
+  position: relative;
   transition: background-color 0.35s ease;
+}
+
+/* Playback error notice */
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline-strong);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.95);
+  transform: translateX(-50%);
+}
+
+.notice__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.notice__title {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--flux-text);
+}
+
+.notice__detail {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--flux-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice__close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 7px;
+  color: var(--flux-text-dim);
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.notice__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--flux-text);
+}
+
+.notice-enter-active,
+.notice-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.24s var(--flux-ease);
+}
+
+.notice-enter-from,
+.notice-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 6px);
 }
 
 /* Artwork changes crossfade instead of popping. */

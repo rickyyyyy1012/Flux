@@ -116,10 +116,16 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  /** The player bar shows the message until the user dismisses it. */
+  function dismissError(): void {
+    error.value = null
+  }
+
   async function toggle(): Promise<void> {
     if (!canPlay.value || !queue.value.length) return
     try {
       isPlaying.value = await music.togglePlayPause()
+      error.value = null
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : 'Playback failed.'
     }
@@ -129,6 +135,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (!canPlay.value || !queue.value.length) return
     try {
       await music.skipToNext()
+      error.value = null
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : 'Playback failed.'
     }
@@ -142,6 +149,7 @@ export const usePlayerStore = defineStore('player', () => {
     }
     try {
       await music.skipToPrevious()
+      error.value = null
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : 'Playback failed.'
     }
@@ -263,6 +271,7 @@ export const usePlayerStore = defineStore('player', () => {
     seekTo,
     setVolume,
     toggleMute,
+    dismissError,
     reset,
   }
 })
