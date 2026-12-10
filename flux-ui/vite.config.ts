@@ -17,6 +17,15 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      // The thin player is its own small page, so it never loads the full app.
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        mini: fileURLToPath(new URL('./mini.html', import.meta.url)),
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,

@@ -22,6 +22,7 @@ export const SHORTCUTS: ShortcutHelp[] = [
   { keys: ['Ctrl', '←'], action: 'Previous track' },
   { keys: ['M'], action: 'Mute or unmute' },
   { keys: ['Ctrl', 'K'], action: 'Open the search box' },
+  { keys: ['Ctrl', 'Shift', 'M'], action: 'Show or hide the mini player' },
   { keys: ['Esc'], action: 'Close the search box, the queue or the lyrics' },
 ]
 

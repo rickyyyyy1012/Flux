@@ -239,6 +239,13 @@ export const de: Record<string, string> = {
     'Flux öffnet nach der Anmeldung bei Windows. Es sind keine Administratorrechte nötig.',
   'Start minimised': 'Minimiert starten',
   'Show in Windows media controls': 'In den Windows-Mediensteuerungen anzeigen',
+  'Mini player': 'Mini-Player',
+  'Mini player stays on top': 'Mini-Player bleibt im Vordergrund',
+  'A small player that stays on top of other windows. Press Ctrl+Shift+M to show or hide it.':
+    'Ein kleiner Player, der über anderen Fenstern bleibt. Mit Strg+Umschalt+M ein- und ausblenden.',
+  'Show or hide the mini player': 'Mini-Player ein- oder ausblenden',
+  'Close mini player': 'Mini-Player schließen',
+  'Open Flux': 'Flux öffnen',
   'Off stops volume keys and the lock screen from controlling Flux.':
     'Aus bedeutet, dass Lautstärketasten und der Sperrbildschirm Flux nicht mehr steuern.',
   'Only used when Flux starts with Windows.': 'Gilt nur, wenn Flux mit Windows startet.',

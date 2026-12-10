@@ -57,6 +57,10 @@ The app has two parts: a small native host written in C# (.NET 8 + WPF + WebView
 
 *Settings and themes*
 
+![Mini player](docs/screenshots/mini-player.png)
+
+*Mini player*
+
 ## Tech stack
 
 | Layer | Technology |

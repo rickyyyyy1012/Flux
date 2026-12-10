@@ -15,6 +15,7 @@ import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
 import { startMediaSession } from '@/services/mediaSession'
+import { startMiniPlayerBridge } from '@/services/miniPlayer'
 import { startGlobalShortcuts } from '@/services/shortcuts'
 import { startTrayCommands } from '@/services/tray'
 import { useAuthStore } from '@/stores/auth'
@@ -35,6 +36,7 @@ onMounted(() => {
   startGlobalShortcuts()
   startTrayCommands()
   startMediaSession()
+  startMiniPlayerBridge()
   // First start only: the guide saves "finished" so it never opens again.
   if (!settings.guideFinished) ui.openGuide()
 })

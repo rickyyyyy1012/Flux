@@ -64,6 +64,8 @@ interface PersistedSettings {
   trayHintShown: boolean
   /** Publish the current song to the Windows media controls. On by default. */
   showMediaControls: boolean
+  /** Keep the thin player above other windows. On by default. */
+  miniAlwaysOnTop: boolean
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -81,6 +83,7 @@ const DEFAULTS: PersistedSettings = {
   errorReports: true,
   trayHintShown: false,
   showMediaControls: true,
+  miniAlwaysOnTop: true,
 }
 
 function isTheme(value: unknown): value is ThemeId {
@@ -142,6 +145,10 @@ function readStored(): PersistedSettings {
         typeof parsed.showMediaControls === 'boolean'
           ? parsed.showMediaControls
           : DEFAULTS.showMediaControls,
+      miniAlwaysOnTop:
+        typeof parsed.miniAlwaysOnTop === 'boolean'
+          ? parsed.miniAlwaysOnTop
+          : DEFAULTS.miniAlwaysOnTop,
     }
   } catch {
     return { ...DEFAULTS }
@@ -172,6 +179,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const trayHintShown = ref(stored.trayHintShown)
   /** Publish the song to the Windows media controls. On by default. */
   const showMediaControls = ref(stored.showMediaControls)
+  /** Keep the thin player above other windows. On by default. */
+  const miniAlwaysOnTop = ref(stored.miniAlwaysOnTop)
 
   function isLiked(track: Track): boolean {
     return likes.value.some(
@@ -245,6 +254,7 @@ export const useSettingsStore = defineStore('settings', () => {
       errorReports: errorReports.value,
       trayHintShown: trayHintShown.value,
       showMediaControls: showMediaControls.value,
+      miniAlwaysOnTop: miniAlwaysOnTop.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -272,6 +282,7 @@ export const useSettingsStore = defineStore('settings', () => {
       errorReports,
       trayHintShown,
       showMediaControls,
+      miniAlwaysOnTop,
     ],
     persist,
   )
@@ -292,6 +303,7 @@ export const useSettingsStore = defineStore('settings', () => {
     errorReports,
     trayHintShown,
     showMediaControls,
+    miniAlwaysOnTop,
     setTheme,
     setAccent,
     resetAccent,

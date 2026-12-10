@@ -380,6 +380,23 @@ async function refreshLibrary(): Promise<void> {
             :label="t('Show in Windows media controls')"
           />
         </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Mini player') }}</p>
+            <p class="row__hint">
+              {{
+                t(
+                  'A small player that stays on top of other windows. Press Ctrl+Shift+M to show or hide it.',
+                )
+              }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.miniAlwaysOnTop"
+            :label="t('Mini player stays on top')"
+          />
+        </div>
       </div>
     </section>
 
