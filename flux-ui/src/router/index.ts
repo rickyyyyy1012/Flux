@@ -25,6 +25,12 @@ export const router = createRouter({
       meta: { title: 'Library' },
     },
     {
+      path: '/listening',
+      name: 'listening',
+      component: () => import('@/views/ListeningView.vue'),
+      meta: { title: 'Your listening' },
+    },
+    {
       path: '/settings',
       name: 'settings',
       component: () => import('@/views/SettingsView.vue'),

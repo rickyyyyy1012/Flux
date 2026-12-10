@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AudioLines, Home, Library, LogOut, Search, Settings2 } from 'lucide-vue-next'
+import { AudioLines, ChartColumn, Home, Library, LogOut, Search, Settings2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -15,6 +15,7 @@ const navItems = [
   { label: 'Home', to: '/', icon: Home },
   { label: 'Search', to: '/search', icon: Search },
   { label: 'Library', to: '/library', icon: Library },
+  { label: 'Your listening', to: '/listening', icon: ChartColumn },
 ]
 
 const activePlaylistId = computed(() =>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, RefreshCw, ShieldCheck, Sparkles, LogOut } from 'lucide-vue-next'
+import { Check, RefreshCw, ShieldCheck, Sparkles, LogOut, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 
 import AccentPicker from '@/components/AccentPicker.vue'
@@ -10,13 +10,17 @@ import { music } from '@/services/musickit'
 import pkg from '../../package.json'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
+import { useListeningStore } from '@/stores/listening'
 import { THEMES, useSettingsStore, type CoverSize } from '@/stores/settings'
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
 const library = useLibraryStore()
+const listening = useListeningStore()
 
 const refreshing = ref(false)
+const confirmingClear = ref(false)
+const listenFeedback = ref<string | null>(null)
 const feedback = ref<string | null>(null)
 const appInfo = ref<AppInfo | null>(null)
 let feedbackTimer: number | undefined
@@ -67,6 +71,14 @@ function flash(message: string): void {
   feedback.value = message
   window.clearTimeout(feedbackTimer)
   feedbackTimer = window.setTimeout(() => (feedback.value = null), 3200)
+}
+
+/** Settings › Your listening: the confirm step guards the delete. */
+function clearListening(): void {
+  listening.clear()
+  confirmingClear.value = false
+  listenFeedback.value = 'Listening history cleared.'
+  window.setTimeout(() => (listenFeedback.value = null), 3200)
 }
 
 async function refreshLibrary(): Promise<void> {
@@ -225,6 +237,33 @@ async function refreshLibrary(): Promise<void> {
         </button>
         <Transition name="fade">
           <p v-if="feedback" class="action__feedback">{{ feedback }}</p>
+        </Transition>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Your listening</h2>
+        <p>Play counts and times stay on this computer. They are never sent anywhere.</p>
+      </div>
+
+      <div class="action">
+        <template v-if="confirmingClear">
+          <p class="action__confirm">Clear all listening history? This cannot be undone.</p>
+          <button class="action__button action__button--danger" type="button" @click="clearListening">
+            <Trash2 :size="14" :stroke-width="2" />
+            <span>Yes, clear history</span>
+          </button>
+          <button class="action__button" type="button" @click="confirmingClear = false">
+            <span>Cancel</span>
+          </button>
+        </template>
+        <button v-else class="action__button" type="button" @click="confirmingClear = true">
+          <Trash2 :size="14" :stroke-width="2" />
+          <span>Clear my listening history</span>
+        </button>
+        <Transition name="fade">
+          <p v-if="listenFeedback" class="action__feedback">{{ listenFeedback }}</p>
         </Transition>
       </div>
     </section>
@@ -644,6 +683,21 @@ async function refreshLibrary(): Promise<void> {
 .action__feedback {
   font-size: 11.5px;
   color: var(--accent);
+}
+
+.action__confirm {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.action__button--danger {
+  color: #ff8b98;
+  background: rgba(244, 63, 94, 0.1);
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+.action__button--danger:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.18);
 }
 
 /* Account */
