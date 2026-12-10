@@ -32,74 +32,74 @@ function onPlay(index: number): void {
 
 <template>
   <div class="tracks" :class="{ 'tracks--compact': showAlbum === false }">
-    <div class="tracks__head" role="row">
+    <!-- Column labels are visual only: each row names its own track and album. -->
+    <div class="tracks__head" aria-hidden="true">
       <span class="col-index">#</span>
       <span class="col-title">Title</span>
       <span v-if="showAlbum !== false" class="col-album">Album</span>
       <span class="col-duration">Duration</span>
     </div>
 
-    <div class="tracks__body" role="rowgroup">
+    <div class="tracks__body" role="list" aria-label="Tracks">
       <div
         v-for="(track, index) in tracks"
         :key="track.id"
-        class="track"
-        :class="{ 'track--active': isActive(track) }"
+        class="track-item"
+        role="listitem"
         :style="{ '--i': index }"
-        role="row"
-        tabindex="0"
-        @dblclick="onPlay(index)"
-        @keydown.enter="onPlay(index)"
       >
-        <span class="col-index">
-          <EqualizerBars
-            v-if="isActive(track)"
-            class="track__eq"
-            :playing="player.isPlaying"
-          />
-          <span v-else class="track__number">
-            {{ String(index + 1).padStart(2, '0') }}
-          </span>
-          <button
-            class="track__play"
-            type="button"
-            :aria-label="`Play ${track.title}`"
-            @click.stop="onPlay(index)"
-          >
-            <Play :size="12" fill="currentColor" :stroke-width="0" />
-          </button>
-        </span>
-
-        <span class="col-title">
-          <span
-            class="track__art"
-            :style="{
-              background: `linear-gradient(150deg, hsl(${track.hue} 55% 32%), hsl(${(track.hue + 32) % 360} 60% 14%))`,
-            }"
-          >
-            <Disc3 v-if="!track.artworkUrl" :size="13" :stroke-width="1.5" />
-            <img
-              v-else
-              class="track__img"
-              :src="resizeArtworkUrl(track.artworkUrl, settings.coverSize)"
-              alt=""
-              loading="lazy"
-              decoding="async"
+        <button
+          class="track"
+          type="button"
+          :class="{ 'track--active': isActive(track) }"
+          :aria-label="`Play ${track.title} by ${track.artist}`"
+          @click="onPlay(index)"
+        >
+          <span class="col-index">
+            <EqualizerBars
+              v-if="isActive(track)"
+              class="track__eq"
+              :playing="player.isPlaying"
             />
+            <span v-else class="track__number">
+              {{ String(index + 1).padStart(2, '0') }}
+            </span>
+            <span class="track__play" aria-hidden="true">
+              <Play :size="12" fill="currentColor" :stroke-width="0" />
+            </span>
           </span>
-          <span class="track__text">
-            <span class="track__title u-clip">{{ track.title }}</span>
-            <span class="track__artist u-clip">{{ track.artist }}</span>
+
+          <span class="col-title">
+            <span
+              class="track__art"
+              :style="{
+                background: `linear-gradient(150deg, hsl(${track.hue} 55% 32%), hsl(${(track.hue + 32) % 360} 60% 14%))`,
+              }"
+            >
+              <Disc3 v-if="!track.artworkUrl" :size="13" :stroke-width="1.5" />
+              <img
+                v-else
+                class="track__img"
+                :src="resizeArtworkUrl(track.artworkUrl, settings.coverSize)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            </span>
+            <span class="track__text">
+              <span class="track__title u-clip">{{ track.title }}</span>
+              <span class="track__artist u-clip">{{ track.artist }}</span>
+            </span>
           </span>
-        </span>
 
-        <span v-if="showAlbum !== false" class="col-album u-clip">
-          {{ track.album }}
-        </span>
+          <span v-if="showAlbum !== false" class="col-album u-clip">
+            {{ track.album }}
+          </span>
 
-        <span class="col-duration">
-          <span class="track__duration">{{ formatDuration(track.durationMs) }}</span>
-        </span>
+          <span class="col-duration">
+            <span class="track__duration">{{ formatDuration(track.durationMs) }}</span>
+          </span>
+        </button>
       </div>
     </div>
   </div>
@@ -153,9 +153,11 @@ function onPlay(index: number): void {
 
 .track {
   position: relative;
+  width: 100%;
   height: 54px;
   padding: 0 12px;
   border-radius: 9px;
+  text-align: left;
   color: var(--flux-text-muted);
   transition: background 0.16s ease;
   animation: track-in 0.34s var(--flux-ease) both;
@@ -178,8 +180,8 @@ function onPlay(index: number): void {
 }
 
 .track:focus-visible {
-  outline: 1px solid var(--flux-accent-line);
-  outline-offset: -1px;
+  outline: 2px solid var(--flux-accent);
+  outline-offset: -2px;
 }
 
 .track--active {

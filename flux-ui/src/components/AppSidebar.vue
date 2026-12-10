@@ -296,6 +296,12 @@ function isActive(path: string): boolean {
   transform: translateY(-1px);
 }
 
+/* The button is filled with the accent colour, so the ring uses the text colour. */
+.sidebar__signin:focus-visible {
+  outline: 2px solid var(--flux-text);
+  outline-offset: 2px;
+}
+
 .sidebar__signin:disabled {
   opacity: 0.65;
   cursor: progress;
@@ -355,6 +361,11 @@ function isActive(path: string): boolean {
 .profile__action:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--flux-text);
+}
+
+.profile__action:focus-visible {
+  outline: 2px solid var(--flux-accent);
+  outline-offset: 1px;
 }
 
 .settings-link {

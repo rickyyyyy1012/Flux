@@ -720,6 +720,12 @@ async function refreshLibrary(): Promise<void> {
   transform: scale(0.97);
 }
 
+.signout:focus-visible,
+.signin:focus-visible {
+  outline: 2px solid var(--flux-accent);
+  outline-offset: 2px;
+}
+
 .account__note {
   font-size: 11px;
   color: var(--text-dim);
