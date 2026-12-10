@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { ArrowLeft } from 'lucide-vue-next'
+import { ArrowLeft, EllipsisVertical } from 'lucide-vue-next'
 import { computed, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 
+import InlineNameInput from '@/components/InlineNameInput.vue'
 import PlaylistHero from '@/components/PlaylistHero.vue'
+import PlaylistMenu from '@/components/PlaylistMenu.vue'
 import TrackList from '@/components/TrackList.vue'
 import TrackToolbar from '@/components/TrackToolbar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
+import { useUiStore } from '@/stores/ui'
 import { orderTracks, type SortKey } from '@/utils/trackOrder'
 
 const props = defineProps<{ id: string }>()
@@ -16,9 +19,40 @@ const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
 const library = useLibraryStore()
 const player = usePlayerStore()
+const ui = useUiStore()
 const router = useRouter()
 
 const playlist = computed(() => library.playlistById(props.id))
+const editable = computed(() => Boolean(playlist.value && library.isEditable(playlist.value)))
+const renaming = ref(false)
+const menu = ref<{ x: number; y: number } | null>(null)
+
+function openMenu(event: MouseEvent): void {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  menu.value = { x: rect.right - 196, y: rect.bottom + 6 }
+}
+
+function startRename(): void {
+  menu.value = null
+  renaming.value = true
+}
+
+function saveName(name: string): void {
+  if (!playlist.value) return
+  renaming.value = false
+  if (!library.renamePlaylist(playlist.value.id, name)) return
+  ui.showToast(`Renamed to “${name.trim()}”`)
+}
+
+function deletePlaylist(): void {
+  const target = playlist.value
+  menu.value = null
+  if (!target) return
+  library.deletePlaylist(target.id)
+  ui.showToast(`Deleted “${target.name}”`)
+  void router.push('/')
+}
+
 const loadingTracks = computed(() =>
   playlist.value ? Boolean(library.trackLoading[playlist.value.id]) : false,
 )
@@ -62,7 +96,27 @@ function resetView(): void {
       <button class="back" type="button" aria-label="Back" @click="router.back()">
         <ArrowLeft :size="16" :stroke-width="1.9" />
       </button>
-      <span class="playlist__crumb u-clip">{{ playlist.badge }}</span>
+      <InlineNameInput
+        v-if="renaming"
+        class="playlist__rename"
+        :value="playlist.name"
+        label="Playlist name"
+        @save="saveName"
+        @cancel="renaming = false"
+      />
+      <span v-else class="playlist__crumb u-clip">{{ playlist.badge }}</span>
+      <template v-if="editable && !renaming">
+        <span class="playlist__note">Saved on this device only</span>
+        <button
+          class="playlist__menu"
+          type="button"
+          aria-label="Playlist options"
+          title="Playlist options"
+          @click="openMenu"
+        >
+          <EllipsisVertical :size="15" :stroke-width="2" />
+        </button>
+      </template>
     </div>
 
     <PlaylistHero :playlist="playlist" :loading="loadingTracks" />
@@ -90,13 +144,24 @@ function resetView(): void {
           v-else
           :tracks="visibleTracks"
           :positions="positionNumbers"
+          :playlist="playlist"
           @play="playAt"
         />
       </template>
     </div>
   </section>
 
-  <section v-else class="missing view">
+  <PlaylistMenu
+    v-if="menu && playlist"
+    :playlist="playlist"
+    :x="menu.x"
+    :y="menu.y"
+    @rename="startRename"
+    @delete="deletePlaylist"
+    @close="menu = null"
+  />
+
+  <section v-if="!playlist" class="missing view">
     <h1>Playlist not found</h1>
     <button type="button" class="missing__link" @click="router.push('/')">Back to Home</button>
   </section>
@@ -140,6 +205,40 @@ function resetView(): void {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--flux-text-dim);
+}
+
+.playlist__rename {
+  width: 240px;
+}
+
+.playlist__note {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--flux-text-dim);
+}
+
+.playlist__menu {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--flux-text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--flux-hairline);
+  transition:
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.playlist__menu:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.playlist__menu:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .playlist__tracks {
