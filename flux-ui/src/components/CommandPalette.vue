@@ -230,6 +230,7 @@ async function run(item: CommandItem): Promise<void> {
   inset: 0;
   z-index: 60;
   display: flex;
+  align-items: flex-start;
   justify-content: center;
   padding: 12vh 20px 24px;
   background: rgba(4, 5, 9, 0.62);
