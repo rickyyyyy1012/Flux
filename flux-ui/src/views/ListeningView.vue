@@ -41,6 +41,10 @@ function barTitle(date: string, ms: number): string {
   return `${longDay(date)}: ${formatListenTime(ms)}`
 }
 
+function playsLabel(count: number): string {
+  return count === 1 ? '1 play' : `${count} plays`
+}
+
 const cards = computed(() => [
   {
     icon: Clock,
@@ -147,7 +151,7 @@ const emptyTitle = computed(() => {
               <span class="top__rank">{{ position + 1 }}</span>
               <span class="top__copy">
                 <span class="top__name u-clip">{{ entry.name }}</span>
-                <span class="top__sub">{{ entry.plays }} plays</span>
+                <span class="top__sub">{{ playsLabel(entry.plays) }}</span>
               </span>
               <span class="top__time">{{ formatListenTime(entry.ms) }}</span>
             </li>
@@ -163,7 +167,7 @@ const emptyTitle = computed(() => {
               <span class="top__rank">{{ position + 1 }}</span>
               <span class="top__copy">
                 <span class="top__name u-clip">{{ entry.name }}</span>
-                <span class="top__sub u-clip">{{ entry.subtitle }} · {{ entry.plays }} plays</span>
+                <span class="top__sub u-clip">{{ entry.subtitle }} · {{ playsLabel(entry.plays) }}</span>
               </span>
               <span class="top__time">{{ formatListenTime(entry.ms) }}</span>
             </li>
@@ -179,7 +183,7 @@ const emptyTitle = computed(() => {
               <span class="top__rank">{{ position + 1 }}</span>
               <span class="top__copy">
                 <span class="top__name u-clip">{{ entry.name }}</span>
-                <span class="top__sub u-clip">{{ entry.subtitle }} · {{ entry.plays }} plays</span>
+                <span class="top__sub u-clip">{{ entry.subtitle }} · {{ playsLabel(entry.plays) }}</span>
               </span>
               <span class="top__time">{{ formatListenTime(entry.ms) }}</span>
             </li>
