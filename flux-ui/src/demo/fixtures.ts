@@ -49,6 +49,14 @@ export const DEMO_PLAYLISTS: DemoPlaylistSeed[] = [
       { title: 'Green Light Fever', artist: 'Neon Ferry', album: 'Motor Pool', durationMs: 4 * MINUTE + 8_000 },
       { title: 'Tunnel Vision', artist: 'Neon Ferry', album: 'Motor Pool', durationMs: 3 * MINUTE + 15_000 },
       { title: 'Half Past Eleven', artist: 'Paper Lamps', album: 'Slow Signals', durationMs: 2 * MINUTE + 51_000 },
+      // Enough rows to make the filter and every sort order easy to see.
+      { title: 'Amber Streetlights', artist: 'Ivy Parade', album: 'After Hours', durationMs: 4 * MINUTE + 37_000 },
+      { title: 'City in Reverse', artist: 'Neon Ferry', album: 'Motor Pool', durationMs: 3 * MINUTE + 59_000 },
+      { title: 'Quiet Engine', artist: 'Paper Lamps', album: 'Slow Signals', durationMs: 2 * MINUTE + 26_000 },
+      { title: 'Low Beam', artist: 'Harbour Static', album: 'Night Mile', durationMs: 5 * MINUTE + 12_000 },
+      { title: 'Second Wind', artist: 'Harbour Static', album: 'Night Mile', durationMs: 3 * MINUTE + 31_000 },
+      { title: 'Empty Car Park', artist: 'Quiet Index', album: 'Reading Room', durationMs: 4 * MINUTE + 2_000 },
+      { title: 'Last Exit', artist: 'The Toast Set', album: 'Morning Plate', durationMs: 2 * MINUTE + 58_000 },
     ],
   },
   {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -14,9 +14,18 @@ import { failNextPlayback } from './fakeMusicKit'
 const settings = useSettingsStore()
 const player = usePlayerStore()
 const library = useLibraryStore()
+const route = useRoute()
 const router = useRouter()
 
 const open = ref(true)
+
+/* Fold the panel when a playlist opens, so the track toolbar stays clear. */
+watch(
+  () => route.name,
+  (name) => {
+    if (name === 'playlist') open.value = false
+  },
+)
 const busy = ref(false)
 
 const playlists = computed(() => library.playlists)
