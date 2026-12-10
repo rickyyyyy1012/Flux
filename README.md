@@ -11,6 +11,8 @@ The app has two parts: a small native host written in C# (.NET 8 + WPF + WebView
 **Playback**
 - Full-length, DRM-protected Apple Music playback through WebView2 (Widevine / PlayReady).
 - The whole playlist is queued at once, so the next song is already buffered.
+- Gapless playback: the next song starts from the same player queue, with no rebuild.
+- Optional soft crossfade of 2 to 12 seconds (fade out, then fade in; one player cannot overlap two songs).
 - Play, pause, next, previous, seek and volume from the bottom player bar.
 - Shuffle reorders the queue before it is sent to the player.
 - Queue changes are serialised, so fast double-clicks never break playback.
@@ -36,6 +38,12 @@ The app has two parts: a small native host written in C# (.NET 8 + WPF + WebView
 - Settings page with spring toggles, cover resolution, reduced motion, autoplay and cache controls.
 - Staggered card and track entrances, animated equalizer on the playing row, artwork crossfade.
 - Custom title bar; a maximized window fits inside the desktop work area, above the taskbar.
+
+**Updates**
+- Checks GitHub Releases a few seconds after start and then every six hours. The check never blocks the window.
+- Shows a quiet toast with **Download** and **Later**. A dismissed version stays quiet until a newer one appears.
+- Downloads the installer to `%LocalAppData%\Flux\updates` with progress, then offers **Install and restart**.
+- Settings → About shows the current version, a manual **Check for updates** button and the automatic check switch.
 
 **Discord Rich Presence**
 - Optional toggle in Settings. Connects to the local Discord desktop client over IPC.
@@ -131,9 +139,16 @@ One command builds the UI, publishes a self-contained host and compiles the inst
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
 ```
 
-The result is `installer\output\FluxSetup-1.0.0.exe`.
+The result is `installer\output\FluxSetup-1.1.0.exe`.
 
-The installer is per user and needs no administrator rights. It installs to `%LocalAppData%\Programs\Flux`, adds a Start menu shortcut, an optional desktop shortcut and an entry in Settings → Apps.
+The installer is per user and needs no administrator rights. It installs to `%LocalAppData%\Programs\Flux`, adds a Start menu shortcut, an optional desktop shortcut and an entry in Settings → Apps. The shortcuts and the app share the AppUserModelID `Flux.Music.Player`, so the Windows media card shows **Flux** instead of "Unknown app".
+
+To try the update check against a local feed without a release, set `FLUX_UPDATE_FEED` before you start the app:
+
+```powershell
+$env:FLUX_UPDATE_FEED = 'http://127.0.0.1:8787/latest'
+.\Flux.Host\bin\Release\net8.0-windows10.0.19041.0\Flux.exe
+```
 
 Installer definition: `installer\Flux.iss`. Build script: `installer\build-installer.ps1`.
 
@@ -141,9 +156,11 @@ Installer definition: `installer\Flux.iss`. Build script: `installer\build-insta
 
 **Install from a release**
 
-1. Download `FluxSetup-1.0.0.exe` from the [Releases](https://github.com/rickyyyyy1012/Flux/releases) page.
+1. Download `FluxSetup-1.1.0.exe` from the [Releases](https://github.com/rickyyyyy1012/Flux/releases) page.
 2. Double-click it and follow the wizard.
 3. Start Flux from the Start menu or the desktop shortcut.
+
+After that, Flux can update itself: when a newer release exists, use the toast, or Settings → About → **Check for updates**. The downloaded installer stays in `%LocalAppData%\Flux\updates`.
 
 The installer is **not code signed yet**, so Windows SmartScreen may show a warning. Click **More info**, then **Run anyway**.
 
