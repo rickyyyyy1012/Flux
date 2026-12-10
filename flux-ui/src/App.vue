@@ -11,6 +11,7 @@ import TitleBar from '@/components/TitleBar.vue'
 import TrayHint from '@/components/TrayHint.vue'
 import WelcomeGuide from '@/components/WelcomeGuide.vue'
 import { t } from '@/i18n'
+import { startCrossfade } from '@/services/crossfade'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
@@ -37,6 +38,7 @@ onMounted(() => {
   startTrayCommands()
   startMediaSession()
   startMiniPlayerBridge()
+  startCrossfade()
   // First start only: the guide saves "finished" so it never opens again.
   if (!settings.guideFinished) ui.openGuide()
 })

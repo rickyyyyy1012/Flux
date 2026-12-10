@@ -40,6 +40,12 @@ export const usePlayerStore = defineStore('player', () => {
   // Auth state is reactive; the MusicKit service is a plain object, so a computed
   // over it would cache the value from the first render.
   const canPlay = computed(() => auth.isSignedIn)
+  /**
+   * True while Apple's queue has the same order as the app queue, so a skip can
+   * ask Apple directly instead of rebuilding the queue (which causes a gap).
+   * A queue edit that MusicKit does not know about turns this off.
+   */
+  let appleQueueMatches = false
 
   function shuffled(tracks: Track[]): Track[] {
     const copy = tracks.slice()
@@ -57,6 +63,8 @@ export const usePlayerStore = defineStore('player', () => {
     liveDurationMs.value = 0
     isPlaying.value = false
     sourceName.value = null
+    appleQueueMatches = false
+    music.cancelFade()
   }
 
   /**
@@ -72,8 +80,8 @@ export const usePlayerStore = defineStore('player', () => {
 
     const ordered = shuffle ? shuffled(playlist.tracks) : playlist.tracks.slice()
     const start = Math.max(0, Math.min(shuffle ? 0 : startIndex, ordered.length - 1))
-    // Gapless preload sends the whole playlist so MusicKit can buffer the next song.
-    const preload = useSettingsStore().gaplessPreload
+    // Gapless sends the whole playlist so MusicKit can buffer the next song.
+    const preload = useSettingsStore().gaplessPlayback
     const source = preload ? ordered : ordered.slice(start, start + 1)
     const ids = source
       .map((track) => track.appleId)
@@ -90,6 +98,7 @@ export const usePlayerStore = defineStore('player', () => {
 
     try {
       await music.playSongs(ids, preload ? index.value : 0)
+      appleQueueMatches = preload
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
@@ -126,19 +135,25 @@ export const usePlayerStore = defineStore('player', () => {
   async function startAt(target: number): Promise<void> {
     const track = queue.value[target]
     if (!canPlay.value || !track?.appleId) return
-    const ids = queue.value
-      .slice(target)
+    const gapless = useSettingsStore().gaplessPlayback
+    // Gapless hands the rest of the list to Apple at once. With it off, only the
+    // one song goes over, so the next change is a fresh queue (a small gap).
+    const source = gapless ? queue.value.slice(target) : queue.value.slice(target, target + 1)
+    const ids = source
       .map((item) => item.appleId)
       .filter((id): id is string => Boolean(id))
     if (!ids.length) return
 
+    music.cancelFade()
     index.value = target
     positionMs.value = 0
     liveDurationMs.value = 0
     try {
       await music.playSongs(ids, 0)
+      appleQueueMatches = gapless
       error.value = null
     } catch (cause) {
+      appleQueueMatches = false
       error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
@@ -153,6 +168,7 @@ export const usePlayerStore = defineStore('player', () => {
     }
     const at = index.value + 1
     queue.value = [...queue.value.slice(0, at), track, ...queue.value.slice(at)]
+    appleQueueMatches = false
   }
 
   /** Add to queue: the song waits at the end. */
@@ -164,6 +180,7 @@ export const usePlayerStore = defineStore('player', () => {
       return
     }
     queue.value = [...queue.value, track]
+    appleQueueMatches = false
   }
 
   /** Moves an upcoming row; both numbers count from the first upcoming song. */
@@ -178,6 +195,7 @@ export const usePlayerStore = defineStore('player', () => {
     const [row] = list.splice(fromAt, 1)
     list.splice(toAt, 0, row)
     queue.value = list
+    appleQueueMatches = false
   }
 
   /** Removes an upcoming row without touching the current song. */
@@ -185,6 +203,7 @@ export const usePlayerStore = defineStore('player', () => {
     const at = index.value + 1 + relative
     if (at <= index.value || at >= queue.value.length) return
     queue.value = queue.value.filter((_track, position) => position !== at)
+    appleQueueMatches = false
   }
 
   /** The player bar shows the message until the user dismisses it. */
@@ -194,6 +213,8 @@ export const usePlayerStore = defineStore('player', () => {
 
   async function toggle(): Promise<void> {
     if (!canPlay.value || !queue.value.length) return
+    // A pause is a manual action: the sound returns to the slider level at once.
+    music.cancelFade()
     try {
       isPlaying.value = await music.togglePlayPause()
       error.value = null
@@ -204,6 +225,24 @@ export const usePlayerStore = defineStore('player', () => {
 
   async function next(): Promise<void> {
     if (!canPlay.value || !queue.value.length) return
+    music.cancelFade()
+
+    // Gapless: Apple already holds the next song, so ask it to move on instead
+    // of stopping and rebuilding the queue.
+    if (
+      useSettingsStore().gaplessPlayback &&
+      appleQueueMatches &&
+      index.value + 1 < queue.value.length
+    ) {
+      try {
+        await music.skipToNext()
+        error.value = null
+        return
+      } catch {
+        // Fall back to a fresh queue below.
+      }
+    }
+
     // The app queue decides the order, so a song added with Play next is next.
     if (index.value + 1 < queue.value.length) {
       await startAt(index.value + 1)
@@ -220,9 +259,18 @@ export const usePlayerStore = defineStore('player', () => {
 
   async function previous(): Promise<void> {
     if (!canPlay.value || !queue.value.length) return
+    music.cancelFade()
     if (positionMs.value > 4000) {
       seekTo(0)
       return
+    }
+    if (useSettingsStore().gaplessPlayback && appleQueueMatches && index.value > 0) {
+      try {
+        await music.skipToPrevious()
+        return
+      } catch {
+        // Fall back to a fresh queue below.
+      }
     }
     if (index.value > 0) {
       await startAt(index.value - 1)
@@ -258,6 +306,7 @@ export const usePlayerStore = defineStore('player', () => {
         fresh.map((item) => item.appleId as string),
         0,
       )
+      appleQueueMatches = true
     } catch {
       // Autoplay is a bonus; a failed lookup leaves playback untouched.
     } finally {
@@ -268,6 +317,8 @@ export const usePlayerStore = defineStore('player', () => {
   function seekTo(ms: number): void {
     const total = durationMs.value
     const clamped = Math.min(total || ms, Math.max(0, ms))
+    // A seek ends any fade; the sound must not stay quiet at the new spot.
+    music.cancelFade()
     positionMs.value = clamped
     if (music.isAuthorized) music.seekTo(clamped / 1000)
   }
@@ -311,6 +362,16 @@ export const usePlayerStore = defineStore('player', () => {
       }
     },
   )
+
+  // Gapless off: the one queued song ended, so build the next queue here.
+  // This is the intentional gap that the switch compares with gapless on.
+  watch(isPlaying, (playing, wasPlaying) => {
+    if (playing || !wasPlaying) return
+    if (useSettingsStore().gaplessPlayback) return
+    if (!queue.value.length || index.value + 1 >= queue.value.length) return
+    if (durationMs.value <= 0 || positionMs.value < durationMs.value - 1200) return
+    void next()
+  })
 
   // The queue ended: stay quiet unless autoplay is on.
   watch(isPlaying, (playing) => {

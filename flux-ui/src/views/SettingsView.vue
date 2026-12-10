@@ -33,7 +33,12 @@ import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useListeningStore } from '@/stores/listening'
 import { useUiStore } from '@/stores/ui'
-import { THEMES, useSettingsStore, type CoverSize } from '@/stores/settings'
+import {
+  CROSSFADE_OPTIONS,
+  THEMES,
+  useSettingsStore,
+  type CoverSize,
+} from '@/stores/settings'
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
@@ -109,6 +114,20 @@ const tokenStatus = computed(() => {
   if (!auth.isSignedIn) return t('Signed out')
   return music.userToken ? t('Session active') : t('Session pending')
 })
+
+const crossfadeIndex = computed(() => {
+  const at = CROSSFADE_OPTIONS.indexOf(settings.crossfadeSeconds)
+  return at < 0 ? 0 : at
+})
+const crossfadeLabel = computed(() =>
+  settings.crossfadeSeconds === 0 ? t('Off') : `${settings.crossfadeSeconds} s`,
+)
+
+function onCrossfadeInput(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const seconds = CROSSFADE_OPTIONS[Number(input.value)]
+  if (typeof seconds === 'number') settings.crossfadeSeconds = seconds
+}
 
 const resolutionOptions: { value: CoverSize; label: string; hint: string }[] = [
   { value: 200, label: 'Standard', hint: '200 px' },
@@ -228,10 +247,39 @@ async function refreshLibrary(): Promise<void> {
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">{{ t('Gapless Queue Preload') }}</p>
-            <p class="row__hint">{{ t('Send the whole playlist to the player so the next song is ready.') }}</p>
+            <p class="row__title">{{ t('Gapless playback') }}</p>
+            <p class="row__hint">
+              {{ t('The next song starts straight from the music queue, with no reload.') }}
+            </p>
           </div>
-          <SpringToggle v-model="settings.gaplessPreload" :label="t('Gapless Queue Preload')" />
+          <SpringToggle v-model="settings.gaplessPlayback" :label="t('Gapless playback')" />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Crossfade') }}</p>
+            <p class="row__hint">
+              {{
+                t(
+                  'Fades the current song out and the next one in. One player cannot play two songs at once.',
+                )
+              }}
+            </p>
+          </div>
+          <div class="crossfade">
+            <input
+              class="crossfade__range"
+              type="range"
+              min="0"
+              max="5"
+              step="1"
+              :value="crossfadeIndex"
+              :aria-label="t('Crossfade')"
+              :aria-valuetext="crossfadeLabel"
+              @input="onCrossfadeInput"
+            />
+            <span class="crossfade__value">{{ crossfadeLabel }}</span>
+          </div>
         </div>
 
         <div class="row">
@@ -816,6 +864,31 @@ async function refreshLibrary(): Promise<void> {
   margin-top: 2px;
   font-size: 11.5px;
   color: var(--text-dim);
+}
+
+/* Crossfade slider: Off, 2, 4, 6, 8, 12 seconds */
+.crossfade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 210px;
+}
+
+.crossfade__range {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.crossfade__value {
+  width: 34px;
+  flex: 0 0 34px;
+  text-align: right;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 /* Segmented control */

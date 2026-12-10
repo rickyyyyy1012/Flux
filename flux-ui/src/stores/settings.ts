@@ -40,6 +40,10 @@ export const THEMES: ThemeDefinition[] = [
 
 export type CoverSize = 200 | 500
 
+/** Crossfade lengths that the slider offers; 0 means off. */
+export const CROSSFADE_OPTIONS = [0, 2, 4, 6, 8, 12] as const
+export type CrossfadeSeconds = (typeof CROSSFADE_OPTIONS)[number]
+
 const STORAGE_KEY = 'flux:settings'
 
 interface PersistedSettings {
@@ -47,7 +51,10 @@ interface PersistedSettings {
   dynamicGlow: boolean
   reducedMotion: boolean
   autoplaySimilar: boolean
-  gaplessPreload: boolean
+  gaplessPlayback: boolean
+  crossfadeSeconds: CrossfadeSeconds
+  /** Old name, read once so a saved value survives the rename. */
+  gaplessPreload?: boolean
   coverSize: CoverSize
   discordPresence: boolean
   accent: string | null
@@ -73,7 +80,8 @@ const DEFAULTS: PersistedSettings = {
   dynamicGlow: true,
   reducedMotion: false,
   autoplaySimilar: false,
-  gaplessPreload: true,
+  gaplessPlayback: true,
+  crossfadeSeconds: 0,
   coverSize: 200,
   discordPresence: false,
   accent: null,
@@ -88,6 +96,10 @@ const DEFAULTS: PersistedSettings = {
 
 function isTheme(value: unknown): value is ThemeId {
   return THEMES.some((theme) => theme.id === value)
+}
+
+function isCrossfade(value: unknown): value is CrossfadeSeconds {
+  return CROSSFADE_OPTIONS.includes(value as CrossfadeSeconds)
 }
 
 /** Saved likes come from storage, so every field is checked. */
@@ -125,8 +137,15 @@ function readStored(): PersistedSettings {
         typeof parsed.autoplaySimilar === 'boolean'
           ? parsed.autoplaySimilar
           : DEFAULTS.autoplaySimilar,
-      gaplessPreload:
-        typeof parsed.gaplessPreload === 'boolean' ? parsed.gaplessPreload : DEFAULTS.gaplessPreload,
+      gaplessPlayback:
+        typeof parsed.gaplessPlayback === 'boolean'
+          ? parsed.gaplessPlayback
+          : typeof parsed.gaplessPreload === 'boolean'
+            ? parsed.gaplessPreload
+            : DEFAULTS.gaplessPlayback,
+      crossfadeSeconds: isCrossfade(parsed.crossfadeSeconds)
+        ? parsed.crossfadeSeconds
+        : DEFAULTS.crossfadeSeconds,
       coverSize: parsed.coverSize === 500 ? 500 : 200,
       discordPresence:
         typeof parsed.discordPresence === 'boolean'
@@ -162,7 +181,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const dynamicGlow = ref(stored.dynamicGlow)
   const reducedMotion = ref(stored.reducedMotion)
   const autoplaySimilar = ref(stored.autoplaySimilar)
-  const gaplessPreload = ref(stored.gaplessPreload)
+  const gaplessPlayback = ref(stored.gaplessPlayback)
+  const crossfadeSeconds = ref<CrossfadeSeconds>(stored.crossfadeSeconds)
   const coverSize = ref<CoverSize>(stored.coverSize)
   const discordPresence = ref(stored.discordPresence)
   /** A custom accent in `#rrggbb`; null follows the theme accent. */
@@ -244,7 +264,8 @@ export const useSettingsStore = defineStore('settings', () => {
       dynamicGlow: dynamicGlow.value,
       reducedMotion: reducedMotion.value,
       autoplaySimilar: autoplaySimilar.value,
-      gaplessPreload: gaplessPreload.value,
+      gaplessPlayback: gaplessPlayback.value,
+      crossfadeSeconds: crossfadeSeconds.value,
       coverSize: coverSize.value,
       discordPresence: discordPresence.value,
       accent: accent.value,
@@ -272,7 +293,8 @@ export const useSettingsStore = defineStore('settings', () => {
       dynamicGlow,
       reducedMotion,
       autoplaySimilar,
-      gaplessPreload,
+      gaplessPlayback,
+      crossfadeSeconds,
       coverSize,
       discordPresence,
       accent,
@@ -292,7 +314,8 @@ export const useSettingsStore = defineStore('settings', () => {
     dynamicGlow,
     reducedMotion,
     autoplaySimilar,
-    gaplessPreload,
+    gaplessPlayback,
+    crossfadeSeconds,
     coverSize,
     discordPresence,
     accent,

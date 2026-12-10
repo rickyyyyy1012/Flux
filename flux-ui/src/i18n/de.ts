@@ -210,9 +210,13 @@ export const de: Record<string, string> = {
   'Autoplay Similar Tracks': 'Ähnliche Titel automatisch spielen',
   'When a queue ends, keep playing from the same album.':
     'Wenn die Warteschlange endet, läuft dasselbe Album weiter.',
-  'Gapless Queue Preload': 'Warteschlange ohne Pause vorladen',
-  'Send the whole playlist to the player so the next song is ready.':
-    'Die ganze Playlist geht an den Player, damit der nächste Titel bereit ist.',
+  'Gapless playback': 'Lückenlose Wiedergabe',
+  'The next song starts straight from the music queue, with no reload.':
+    'Der nächste Titel startet direkt aus der Warteschlange, ohne Neuladen.',
+  Crossfade: 'Überblenden',
+  'Fades the current song out and the next one in. One player cannot play two songs at once.':
+    'Blendet den laufenden Titel aus und den nächsten ein. Ein Player kann nicht zwei Titel gleichzeitig spielen.',
+  Off: 'Aus',
   'Discord Rich Presence': 'Discord Rich Presence',
   'Show the current track on your Discord profile. It uses the Discord app on this PC.':
     'Zeigt den laufenden Titel im Discord-Profil. Das nutzt die Discord-App auf diesem PC.',
