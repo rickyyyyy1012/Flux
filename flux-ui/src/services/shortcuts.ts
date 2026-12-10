@@ -22,7 +22,7 @@ export const SHORTCUTS: ShortcutHelp[] = [
   { keys: ['Ctrl', '←'], action: 'Previous track' },
   { keys: ['M'], action: 'Mute or unmute' },
   { keys: ['Ctrl', 'K'], action: 'Open the search box' },
-  { keys: ['Esc'], action: 'Close the search box or the queue' },
+  { keys: ['Esc'], action: 'Close the search box, the queue or the lyrics' },
 ]
 
 const VOLUME_STEP = 0.05
@@ -59,7 +59,21 @@ export function startGlobalShortcuts(): void {
     // The welcome guide owns every key while it is open: Esc and Tab stay inside.
     if (ui.guideOpen) return
 
+    // Full-screen lyrics close from any focus, and never touch a typed letter.
+    if (key === 'Escape' && ui.lyricsFull) {
+      event.preventDefault()
+      ui.closeLyricsFull()
+      return
+    }
+
     if (isTypingTarget(event.target)) return
+
+    // The lyrics panel closes from anywhere except from inside a name field.
+    if (key === 'Escape' && ui.lyricsOpen && !isTypingTarget(event.target)) {
+      event.preventDefault()
+      ui.closeLyrics()
+      return
+    }
 
     // The queue panel closes from anywhere, including its own buttons, but never
     // while a name field is being edited: Esc there only cancels the edit.
