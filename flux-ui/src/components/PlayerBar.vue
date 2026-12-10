@@ -14,6 +14,7 @@ import {
 import { computed } from 'vue'
 
 import CoverArt from './CoverArt.vue'
+import ExplicitBadge from './ExplicitBadge.vue'
 import LyricsPanel from './LyricsPanel.vue'
 import QueuePanel from './QueuePanel.vue'
 import ScrubBar from './ScrubBar.vue'
@@ -61,14 +62,31 @@ function onVolume(value: number | null): void {
     <!-- Playback errors float above the bar, so they never change its height. -->
     <Transition name="notice">
       <div
-        v-if="player.error"
+        v-if="player.error || player.restricted"
         class="notice"
         role="status"
         aria-live="polite"
       >
         <div class="notice__copy">
-          <p class="notice__title">{{ t('Could not play this track') }}</p>
-          <p class="notice__detail">{{ player.error }}</p>
+          <p class="notice__title">
+            {{ player.restricted ? t('Explicit song') : t('Could not play this track') }}
+          </p>
+          <p v-if="player.restricted" class="notice__detail notice__detail--wrap">
+            {{
+              t(
+                'Explicit songs are blocked for this account. Allow them at music.apple.com → Settings → Parental Controls → Content Restrictions → Music → Explicit.',
+              )
+            }}
+          </p>
+          <p v-else class="notice__detail">{{ player.error }}</p>
+          <button
+            v-if="player.restricted?.clean"
+            class="notice__action"
+            type="button"
+            @click="player.playCleanVersion()"
+          >
+            {{ t('Play the clean version instead') }}
+          </button>
         </div>
         <button
           class="notice__close"
@@ -95,7 +113,10 @@ function onVolume(value: number | null): void {
           </div>
         </Transition>
         <div class="player__meta">
-          <p class="player__title u-clip">{{ player.currentTrack.title }}</p>
+          <p class="player__title">
+            <span class="player__name u-clip">{{ player.currentTrack.title }}</span>
+            <ExplicitBadge v-if="player.currentTrack.explicit" />
+          </p>
           <p class="player__artist u-clip">{{ player.currentTrack.artist }}</p>
         </div>
       </template>
@@ -277,6 +298,24 @@ function onVolume(value: number | null): void {
   white-space: nowrap;
 }
 
+.notice__detail--wrap {
+  white-space: normal;
+  overflow: visible;
+}
+
+.notice__action {
+  margin-top: 4px;
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--flux-accent);
+  text-align: left;
+}
+
+.notice__action:hover {
+  text-decoration: underline;
+}
+
 .notice__close {
   display: grid;
   place-items: center;
@@ -364,9 +403,16 @@ function onVolume(value: number | null): void {
 }
 
 .player__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+.player__name {
+  min-width: 0;
 }
 
 .player__title--dim {

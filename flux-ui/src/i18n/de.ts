@@ -517,6 +517,13 @@ export const de: Record<string, string> = {
   '{count} song waiting': 'Ein Song wartet',
   '{count} songs waiting': '{count} Songs warten',
 
+  // Explicit songs
+  Explicit: 'Explizit',
+  'Explicit song': 'Expliziter Titel',
+  'Explicit songs are blocked for this account. Allow them at music.apple.com → Settings → Parental Controls → Content Restrictions → Music → Explicit.':
+    'Explizite Titel sind für dieses Konto gesperrt. Erlaube sie auf music.apple.com → Einstellungen → Kindersicherung → Inhaltsbeschränkungen → Musik → Explizit.',
+  'Play the clean version instead': 'Stattdessen die saubere Version abspielen',
+
   // Lyrics
   Lyrics: 'Songtexte',
   'Full screen': 'Vollbild',

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, GripVertical, X } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
+import ExplicitBadge from './ExplicitBadge.vue'
 import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
@@ -101,7 +102,10 @@ async function move(index: number, delta: number): Promise<void> {
           <EqualizerBars :playing="player.isPlaying" />
         </span>
         <span class="queue-row__text">
-          <span class="queue-row__title u-clip">{{ player.currentTrack.title }}</span>
+          <span class="queue-row__title">
+            <span class="queue-row__name u-clip">{{ player.currentTrack.title }}</span>
+            <ExplicitBadge v-if="player.currentTrack.explicit" />
+          </span>
           <span class="queue-row__artist u-clip">{{ player.currentTrack.artist }}</span>
         </span>
       </div>
@@ -136,7 +140,10 @@ async function move(index: number, delta: number): Promise<void> {
             <GripVertical :size="13" />
           </span>
           <span class="queue-row__text">
-            <span class="queue-row__title u-clip">{{ track.title }}</span>
+            <span class="queue-row__title">
+              <span class="queue-row__name u-clip">{{ track.title }}</span>
+              <ExplicitBadge v-if="track.explicit" />
+            </span>
             <span class="queue-row__artist u-clip">{{ track.artist }}</span>
           </span>
           <button
@@ -322,9 +329,16 @@ async function move(index: number, delta: number): Promise<void> {
 }
 
 .queue-row__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 12px;
   font-weight: 550;
   color: var(--flux-text);
+}
+
+.queue-row__name {
+  min-width: 0;
 }
 
 .queue-row__artist {

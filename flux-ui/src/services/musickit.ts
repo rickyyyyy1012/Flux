@@ -539,6 +539,11 @@ class MusicKitService {
     return run
   }
 
+  /** Stops playback without clearing the queue. Used after a blocked song. */
+  pause(): void {
+    this.current()?.pause()
+  }
+
   async skipToNext(): Promise<void> {
     await this.requireInstance().skipToNextItem?.()
   }
@@ -714,9 +719,19 @@ class MusicKitService {
       for (const listener of this.stateListeners) listener(playing)
     }
 
+    // Item changes must reach the player at once: Apple can skip a blocked song
+    // by itself, and the player has to stop before the next item starts.
+    const emitItem = () => {
+      const id = this.nowPlayingId
+      if (id === this.lastItemId) return
+      this.lastItemId = id
+      for (const listener of this.itemListeners) listener(id)
+    }
+
     instance.addEventListener('playbackTimeDidChange', emitTime)
     instance.addEventListener('playbackStateDidChange', emitState)
     instance.addEventListener('nowPlayingItemDidChange', emitTime)
+    instance.addEventListener('nowPlayingItemDidChange', emitItem)
   }
 }
 

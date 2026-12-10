@@ -29,6 +29,8 @@ public static class HostLog
 
     public static string CurrentFilePath => Path.Combine(LogFolder, $"flux-{DateTimeOffset.Now:yyyy-MM-dd}.log");
 
+    public static void Debug(string message) => Write("debug", message, null);
+
     public static void Info(string message) => Write("info", message, null);
 
     public static void Warning(string message) => Write("warning", message, null);

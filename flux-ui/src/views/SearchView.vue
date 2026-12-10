@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
+import ExplicitBadge from '@/components/ExplicitBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -163,7 +164,10 @@ function playTrack(track: Track): void {
               />
             </span>
             <span class="hit__text">
-              <span class="hit__title u-clip">{{ track.title }}</span>
+              <span class="hit__title">
+                <span class="hit__name u-clip">{{ track.title }}</span>
+                <ExplicitBadge v-if="track.explicit" />
+              </span>
               <span class="hit__sub u-clip">{{ track.artist }} · {{ track.album }}</span>
             </span>
           </button>
@@ -347,8 +351,15 @@ function playTrack(track: Track): void {
 }
 
 .hit__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 550;
+}
+
+.hit__name {
+  min-width: 0;
 }
 
 .hit__sub {

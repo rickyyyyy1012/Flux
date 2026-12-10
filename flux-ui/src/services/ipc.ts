@@ -257,6 +257,12 @@ export function openLogFolder(): void {
   postToHost('logs:open')
 }
 
+/** A diagnostic line for the host log. Debug entries are not user errors. */
+export function logDebug(message: string): void {
+  console.debug(`[flux] ${message}`)
+  if (isHost) postToHost('log:debug', { message: message.slice(0, 800) })
+}
+
 /** Copies text with the native clipboard, which does not need window focus. */
 export function copyViaHost(text: string, timeoutMs = 2000): Promise<boolean> {
   if (!isHost) return Promise.resolve(false)

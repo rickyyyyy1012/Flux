@@ -133,6 +133,10 @@ public sealed class IpcBridge : IDisposable
                 HandleUiError(message.Payload);
                 break;
 
+            case "log:debug":
+                HandleDebugLog(message.Payload);
+                break;
+
             case "logs:open":
                 OpenLogFolder();
                 break;
@@ -292,6 +296,15 @@ public sealed class IpcBridge : IDisposable
         HostLog.ErrorWithDetails(
             $"UI error ({kind}) at {route} on Flux {version}: {message}",
             stack);
+    }
+
+    /// <summary>A diagnostic line from the UI. Never a user-facing error.</summary>
+    private static void HandleDebugLog(JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } body) return;
+        var message = ReadString(body, "message", 800).ReplaceLineEndings(" ");
+        if (string.IsNullOrWhiteSpace(message)) return;
+        HostLog.Debug(message);
     }
 
     /// <summary>Opens the log folder in File Explorer.</summary>

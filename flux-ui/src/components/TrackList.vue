@@ -3,6 +3,7 @@ import { Disc3, EllipsisVertical, Heart, Play } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
+import ExplicitBadge from './ExplicitBadge.vue'
 import type { Playlist, Track } from '@/types'
 import { t } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
@@ -238,7 +239,10 @@ async function moveFocus(index: number, step: number): Promise<void> {
               />
             </span>
             <span class="track__text">
-              <span class="track__title u-clip">{{ row.track.title }}</span>
+              <span class="track__title">
+                <span class="track__name u-clip">{{ row.track.title }}</span>
+                <ExplicitBadge v-if="row.track.explicit" />
+              </span>
               <span class="track__artist u-clip">{{ row.track.artist }}</span>
             </span>
           </span>
@@ -596,10 +600,17 @@ async function moveFocus(index: number, step: number): Promise<void> {
 }
 
 .track__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 550;
   color: var(--flux-text);
   letter-spacing: -0.008em;
+}
+
+.track__name {
+  min-width: 0;
 }
 
 .track__artist {

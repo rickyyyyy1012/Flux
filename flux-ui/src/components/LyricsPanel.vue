@@ -2,6 +2,7 @@
 import { Maximize2, MicVocal, X } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 
+import ExplicitBadge from './ExplicitBadge.vue'
 import type { LyricLine } from '@/services/lyrics'
 import { t } from '@/i18n'
 import { useLyricsStore } from '@/stores/lyrics'
@@ -106,7 +107,10 @@ function seek(line: LyricLine): void {
       </div>
 
       <template v-else>
-        <p class="lyrics__song u-clip">{{ player.currentTrack?.title }}</p>
+        <p class="lyrics__song">
+          <span class="lyrics__name u-clip">{{ player.currentTrack?.title }}</span>
+          <ExplicitBadge v-if="player.currentTrack?.explicit" />
+        </p>
         <p class="lyrics__artist u-clip">{{ player.currentTrack?.artist }}</p>
 
         <ol class="lyrics__list">
@@ -237,9 +241,16 @@ function seek(line: LyricLine): void {
 }
 
 .lyrics__song {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 11px;
   font-weight: 620;
   color: var(--flux-text);
+}
+
+.lyrics__name {
+  min-width: 0;
 }
 
 .lyrics__artist {

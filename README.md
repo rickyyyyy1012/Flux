@@ -116,6 +116,16 @@ Run the app:
 .\Flux.Host\bin\Release\net8.0-windows10.0.19041.0\Flux.exe
 ```
 
+### Update and run
+
+One command pulls `improvements`, installs packages when they are missing, builds the UI and the host, closes a running Flux and starts the new build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\update-and-run.ps1
+```
+
+It prints the log file path at the end. A failed build stops the script before the running app is closed.
+
 ### Run with live reload
 
 A Debug build loads the Vite dev server instead of the built bundle.
