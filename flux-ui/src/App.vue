@@ -4,6 +4,7 @@ import { RouterView, useRoute } from 'vue-router'
 
 import AppSidebar from '@/components/AppSidebar.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
+import LyricsFullScreen from '@/components/LyricsFullScreen.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
 import WelcomeGuide from '@/components/WelcomeGuide.vue'
@@ -60,6 +61,7 @@ watch(
 
     <PlayerBar />
     <CommandPalette />
+    <LyricsFullScreen v-if="ui.lyricsFull" />
     <WelcomeGuide v-if="ui.guideOpen" />
 
     <!-- Shortcut feedback for volume, seek, mute and theme changes. -->

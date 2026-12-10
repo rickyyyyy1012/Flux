@@ -8,12 +8,16 @@ import '@/styles/base.css'
 
 import App from '@/App.vue'
 import { router } from '@/router'
+import { setLyricsProvider } from '@/services/lyrics'
 
 import DemoPanel from './DemoPanel.vue'
 import { installDemoListening } from './fakeListening'
+import { demoLyricsProvider } from './lyrics'
 
 // Sample listening numbers must be saved before the stores read them.
 installDemoListening()
+// Sample lyrics replace Apple's lyrics in the demo.
+setLyricsProvider(demoLyricsProvider)
 
 const pinia = createPinia()
 

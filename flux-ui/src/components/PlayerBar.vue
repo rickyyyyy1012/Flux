@@ -2,6 +2,7 @@
 import {
   Heart,
   ListMusic,
+  MicVocal,
   Pause,
   Play,
   SkipBack,
@@ -13,6 +14,7 @@ import {
 import { computed } from 'vue'
 
 import CoverArt from './CoverArt.vue'
+import LyricsPanel from './LyricsPanel.vue'
 import QueuePanel from './QueuePanel.vue'
 import ScrubBar from './ScrubBar.vue'
 import { t } from '@/i18n'
@@ -156,8 +158,20 @@ function onVolume(value: number | null): void {
       </div>
     </div>
 
-    <!-- Right 25%: queue, like, volume -->
+    <!-- Right 25%: lyrics, queue, like, volume -->
     <div class="player__right">
+      <button
+        class="lyrics-button"
+        :class="{ 'lyrics-button--on': ui.lyricsOpen }"
+        type="button"
+        :aria-label="t('Lyrics')"
+        :aria-expanded="ui.lyricsOpen"
+        :aria-pressed="ui.lyricsOpen"
+        :title="t('Lyrics')"
+        @click="ui.toggleLyrics()"
+      >
+        <MicVocal :size="17" :stroke-width="1.9" />
+      </button>
       <button
         class="queue-button"
         :class="{ 'queue-button--on': ui.queueOpen }"
@@ -201,6 +215,7 @@ function onVolume(value: number | null): void {
     </div>
 
     <QueuePanel />
+    <LyricsPanel />
   </footer>
 </template>
 
@@ -546,6 +561,33 @@ function onVolume(value: number | null): void {
 .volume__button:hover {
   color: var(--flux-text);
   background: rgba(255, 255, 255, 0.06);
+}
+
+.lyrics-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--flux-text-muted);
+  transition:
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.lyrics-button:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.lyrics-button--on {
+  color: var(--flux-accent);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lyrics-button:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .volume__slider {

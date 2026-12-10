@@ -425,4 +425,18 @@ export const de: Record<string, string> = {
   'Remove from this playlist': 'Aus dieser Playlist entfernen',
   '{count} song waiting': 'Ein Song wartet',
   '{count} songs waiting': '{count} Songs warten',
+
+  // Lyrics
+  Lyrics: 'Songtexte',
+  'Full screen': 'Vollbild',
+  'Exit full screen': 'Vollbild verlassen',
+  'Close lyrics': 'Songtexte schließen',
+  'Pick a song to see its lyrics': 'Wähle einen Titel, um den Songtext zu sehen',
+  'Loading lyrics…': 'Songtext wird geladen…',
+  'Lyrics not available for this song': 'Für diesen Titel gibt es keine Songtexte',
+  'Flux shows lyrics that the music service sends for a song.':
+    'Flux zeigt Songtexte, die der Musikdienst für einen Titel liefert.',
+  'Click a line to play from there': 'Klicke eine Zeile, um von dort zu spielen',
+  'Close the search box, the queue or the lyrics':
+    'Suche, Warteschlange oder Songtexte schließen',
 }
