@@ -128,7 +128,8 @@ export const de: Record<string, string> = {
   'Sign in to load your library.': 'Melde dich an, um deine Mediathek zu laden.',
   'Flux reads your playlists straight from Apple Music. Sign in once and the session is saved.':
     'Flux liest deine Playlists direkt aus Apple Music. Melde dich einmal an, dann bleibt die Sitzung gespeichert.',
-  'Signed in. Your library is being prepared.': 'Angemeldet. Deine Mediathek wird vorbereitet.',
+  'Signed in. Your library is being prepared.':
+    'Angemeldet. Deine Mediathek wird vorbereitet.',
   'No playlists were found in this Apple Music account yet.':
     'In diesem Apple-Music-Konto gibt es noch keine Playlists.',
   'Your library could not load': 'Deine Mediathek konnte nicht geladen werden',
@@ -204,7 +205,8 @@ export const de: Record<string, string> = {
   'Sample the real cover art and tint the playlist header with it.':
     'Das Cover wird ausgelesen und tönt den Playlist-Kopf.',
   'Reduced Motion': 'Weniger Bewegung',
-  'Calm the page, card and list animations.': 'Beruhigt die Animationen von Seite, Karten und Listen.',
+  'Calm the page, card and list animations.':
+    'Beruhigt die Animationen von Seite, Karten und Listen.',
   'Autoplay Similar Tracks': 'Ähnliche Titel automatisch spielen',
   'When a queue ends, keep playing from the same album.':
     'Wenn die Warteschlange endet, läuft dasselbe Album weiter.',
@@ -215,7 +217,8 @@ export const de: Record<string, string> = {
   'Show the current track on your Discord profile. It uses the Discord app on this PC.':
     'Zeigt den laufenden Titel im Discord-Profil. Das nutzt die Discord-App auf diesem PC.',
   'Cover Art Resolution': 'Auflösung des Covers',
-  'Higher resolution costs a little more bandwidth.': 'Höhere Auflösung braucht etwas mehr Daten.',
+  'Higher resolution costs a little more bandwidth.':
+    'Höhere Auflösung braucht etwas mehr Daten.',
   Standard: 'Standard',
   'High-Res': 'Hohe Auflösung',
   'Keyboard shortcuts': 'Tastenkürzel',
@@ -228,7 +231,8 @@ export const de: Record<string, string> = {
   'Library & Cache': 'Mediathek & Cache',
   'Cached tracks make replays instant. Clear them when your library changes.':
     'Zwischengespeicherte Titel starten sofort. Leere sie, wenn sich deine Mediathek ändert.',
-  'Refresh Library & Clear Playlist Cache': 'Mediathek neu laden & Playlist-Cache leeren',
+  'Refresh Library & Clear Playlist Cache':
+    'Mediathek neu laden & Playlist-Cache leeren',
   'Refreshing…': 'Wird neu geladen…',
   'Clear my listening history': 'Hörverlauf löschen',
   'Clear all listening history? This cannot be undone.':
@@ -276,7 +280,8 @@ export const de: Record<string, string> = {
   'How do I sign in?': 'Wie melde ich mich an?',
   'Press Sign in to Apple Music in the sidebar. An Apple page opens, and you approve Flux there. The sign-in stays on this computer. In the demo, signing in is not real.':
     'Drücke in der Seitenleiste auf „Bei Apple Music anmelden“. Eine Apple-Seite öffnet sich, dort bestätigst du Flux. Die Anmeldung bleibt auf diesem Computer. In der Demo ist die Anmeldung nicht echt.',
-  'How do I change the theme or the accent colour?': 'Wie ändere ich Design oder Akzentfarbe?',
+  'How do I change the theme or the accent colour?':
+    'Wie ändere ich Design oder Akzentfarbe?',
   'Open Settings and pick a palette in Appearance & Themes. The accent colour sits under the palettes. Ctrl+K and "Toggle theme" also switch the palette.':
     'Öffne die Einstellungen und wähle unter „Aussehen & Designs“ eine Palette. Die Akzentfarbe steht unter den Paletten. Auch Ctrl+K mit „Design wechseln“ schaltet die Palette weiter.',
   'What are the keyboard shortcuts?': 'Welche Tastenkürzel gibt es?',
@@ -329,7 +334,7 @@ export const de: Record<string, string> = {
   'Close the search box or the queue': 'Suche oder Warteschlange schließen',
   'Welcome guide done': 'Tour beendet',
   'Welcome guide skipped': 'Tour übersprungen',
-  Dismiss: 'Schließen',
+  'Dismiss': 'Schließen',
 
   // Toasts and errors from the app
   Paused: 'Pausiert',
@@ -378,6 +383,7 @@ export const de: Record<string, string> = {
   '{count} liked songs': '{count} Lieblingssongs',
   '{name} theme · saved on this device': 'Design {name} · auf diesem Gerät gespeichert',
   'saved in Flux': 'in Flux gespeichert',
+  'Did you know': 'Gewusst',
   Connected: 'Verbunden',
   Account: 'Konto',
   Loading: 'Wird geladen',
@@ -417,6 +423,6 @@ export const de: Record<string, string> = {
   'Add to queue': 'Zur Warteschlange',
   'Add to playlist…': 'Zur Playlist hinzufügen…',
   'Remove from this playlist': 'Aus dieser Playlist entfernen',
-  '{count} song waiting': '{count} Song wartet',
+  '{count} song waiting': 'Ein Song wartet',
   '{count} songs waiting': '{count} Songs warten',
 }
