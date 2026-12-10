@@ -19,6 +19,7 @@ public sealed class IpcBridge : IDisposable
     private readonly DeveloperTokenProvider _tokens;
     private readonly MainWindow _window;
     private readonly DiscordPresenceService _discord = new();
+    private readonly UpdateService _updates = new();
 
     /// <summary>Set by the window after WebView2 starts; null when SMTC is unavailable.</summary>
     public SmtcService? MediaSession { get; set; }
@@ -169,7 +170,88 @@ public sealed class IpcBridge : IDisposable
             case "discord:toggle":
                 _discord.SetEnabled(ReadEnabled(message.Payload));
                 break;
+
+            case "update:check":
+                _ = HandleUpdateCheckAsync(ReadBool(message.Payload, "manual"));
+                break;
+
+            case "update:download":
+                _ = HandleUpdateDownloadAsync();
+                break;
+
+            case "update:install":
+                HandleUpdateInstall();
+                break;
         }
+    }
+
+    /// <summary>
+    /// Reads the release feed in the background. The UI decides what to show;
+    /// a failed check is quiet unless the user asked for it.
+    /// </summary>
+    private async Task HandleUpdateCheckAsync(bool manual)
+    {
+        var (candidate, error) = await _updates.CheckAsync();
+
+        if (error is not null)
+        {
+            Send("update:error", new { manual, message = error });
+            return;
+        }
+
+        if (candidate is null)
+        {
+            Send("update:none", new { manual, version = Version });
+            return;
+        }
+
+        Send("update:available", new
+        {
+            manual,
+            version = candidate.Version,
+            tag = candidate.Tag,
+            name = candidate.Name,
+            size = candidate.Size,
+        });
+    }
+
+    /// <summary>Streams the installer and reports a calm, coarse progress value.</summary>
+    private async Task HandleUpdateDownloadAsync()
+    {
+        var candidate = _updates.LastCandidate;
+        if (candidate is null)
+        {
+            Send("update:downloadFailed", new { message = "No update is ready to download." });
+            return;
+        }
+
+        var (path, error) = await _updates.DownloadAsync(candidate, (received, total) =>
+        {
+            var percent = total > 0 ? Math.Round(received * 100.0 / total, 1) : 0;
+            Send("update:progress", new { received, total, percent });
+        });
+
+        if (path is null || error is not null)
+        {
+            Send("update:downloadFailed", new { message = error ?? "The download failed." });
+            return;
+        }
+
+        Send("update:downloaded", new { version = candidate.Version });
+    }
+
+    /// <summary>Starts the installer, then quits so it can replace the files.</summary>
+    private void HandleUpdateInstall()
+    {
+        var (started, error) = _updates.Install();
+        if (!started)
+        {
+            Send("update:installFailed", new { message = error ?? "The installer could not start." });
+            return;
+        }
+
+        Send("update:installing", null);
+        _window.Quit();
     }
 
     private void HandleDiscordUpdate(JsonElement? payload)
@@ -456,6 +538,14 @@ public sealed class IpcBridge : IDisposable
 
     private void Send(string type, object? payload)
     {
+        // Downloads report progress on a worker thread; WebView2 wants the UI thread.
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(() => Send(type, payload));
+            return;
+        }
+
         try
         {
             _core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type, payload }, JsonOptions));
@@ -477,7 +567,7 @@ public sealed class IpcBridge : IDisposable
     private static string Version =>
         typeof(IpcBridge).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
-    private const string AppVersion = "1.0.0";
+    private const string AppVersion = "1.1.0";
 
     private sealed record HostMessage(string? Type, JsonElement? Payload);
 }

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -7,6 +8,12 @@ namespace Flux.Host;
 
 public partial class App : Application
 {
+    /// <summary>
+    /// The identity Windows uses to tie the process, the Start-menu shortcut and
+    /// the media card together. The installer writes the same id on its shortcuts.
+    /// </summary>
+    public const string AppUserModelId = "Flux.Music.Player";
+
     private const string MutexName = @"Local\Flux.Desktop.SingleInstance";
     private const string ShowSignalName = @"Local\Flux.Desktop.ShowWindow";
 
@@ -17,6 +24,10 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // First, before any window exists, so the taskbar and the media card
+        // never see an unnamed process.
+        TrySetAppUserModelId();
+
         base.OnStartup(e);
 
         DispatcherUnhandledException += OnDispatcherUnhandled;
@@ -147,8 +158,25 @@ public partial class App : Application
         }
     }
 
+    private static void TrySetAppUserModelId()
+    {
+        try
+        {
+            SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
+            HostLog.Info($"AppUserModelID set to {AppUserModelId}.");
+        }
+        catch (Exception exception)
+        {
+            // The app still runs; Windows just keeps its generic label.
+            HostLog.Warning($"AppUserModelID could not be set: {exception.Message}");
+        }
+    }
+
     private static string Version =>
-        typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.1.0";
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern void SetCurrentProcessExplicitAppUserModelID(string appId);
 
     /// <summary>
     /// A failure on the UI thread. Keep the window alive instead of closing with
