@@ -34,7 +34,9 @@ async function play(playlist: Playlist): Promise<void> {
   <section class="home view">
     <header class="home__head">
       <p class="eyebrow">{{ longDate() }}</p>
-      <h1 class="home__greeting">{{ greeting() }}, {{ auth.displayName }}</h1>
+      <h1 class="home__greeting">
+        {{ auth.displayName ? `${greeting()}, ${auth.displayName}` : greeting() }}
+      </h1>
       <p class="home__sub">
         {{
           hasPlaylists

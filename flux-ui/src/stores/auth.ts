@@ -28,7 +28,9 @@ export const useAuthStore = defineStore('auth', () => {
   const status = ref<AuthStatus>('booting')
   const storefront = ref<string | null>(null)
   const storefrontName = ref<string | null>(null)
-  const displayName = ref('Ricardo')
+  // MusicKit does not expose the account name, so the app shows no name at all
+  // instead of a hardcoded one. The label below keeps the sidebar readable.
+  const displayName = ref('')
   const error = ref<string | null>(null)
   const signingIn = ref(false)
 
@@ -37,8 +39,10 @@ export const useAuthStore = defineStore('auth', () => {
   const isSignedIn = computed(() => status.value === 'signed-in')
   const isBusy = computed(() => status.value === 'booting')
 
+  const displayLabel = computed(() => displayName.value.trim() || 'Account')
+
   const initials = computed(() =>
-    displayName.value
+    displayLabel.value
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
@@ -197,6 +201,7 @@ export const useAuthStore = defineStore('auth', () => {
     storefront,
     storefrontName,
     displayName,
+    displayLabel,
     error,
     signingIn,
     isSignedIn,

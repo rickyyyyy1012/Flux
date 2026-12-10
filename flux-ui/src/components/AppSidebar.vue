@@ -87,7 +87,7 @@ function isActive(path: string): boolean {
       <div v-else class="profile">
         <span class="profile__avatar">{{ auth.initials }}</span>
         <div class="profile__meta">
-          <p class="profile__name u-clip">{{ auth.displayName }}</p>
+          <p class="profile__name u-clip">{{ auth.displayLabel }}</p>
           <p class="profile__status u-clip">
             {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : 'Connected' }}
           </p>
