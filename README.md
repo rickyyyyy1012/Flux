@@ -101,7 +101,7 @@ The UI build writes `flux-ui\dist`. The host build copies that folder next to th
 Run the app:
 
 ```powershell
-.\Flux.Host\bin\Release\net8.0-windows\Flux.exe
+.\Flux.Host\bin\Release\net8.0-windows10.0.19041.0\Flux.exe
 ```
 
 ### Run with live reload

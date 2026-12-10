@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- The Windows 10.0.19041 TFM brings the WinRT projections for the media controls. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <RootNamespace>Flux.Host</RootNamespace>
     <AssemblyName>Flux</AssemblyName>
     <Nullable>enable</Nullable>

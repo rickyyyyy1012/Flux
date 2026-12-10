@@ -20,6 +20,9 @@ public sealed class IpcBridge : IDisposable
     private readonly MainWindow _window;
     private readonly DiscordPresenceService _discord = new();
 
+    /// <summary>Set by the window after WebView2 starts; null when SMTC is unavailable.</summary>
+    public SmtcService? MediaSession { get; set; }
+
     public IpcBridge(
         CoreWebView2 core,
         SessionStore sessions,
@@ -125,6 +128,14 @@ public sealed class IpcBridge : IDisposable
 
             case "clipboard:write":
                 CopyToClipboard(message.Payload);
+                break;
+
+            case "smtc.update":
+                MediaSession?.Update(message.Payload);
+                break;
+
+            case "smtc.enabled":
+                MediaSession?.SetEnabled(ReadEnabled(message.Payload));
                 break;
 
             case "auth:signInFailed":
@@ -425,8 +436,8 @@ public sealed class IpcBridge : IDisposable
         }
     }
 
-    /// <summary>The tray asks the UI to play, pause or change the song.</summary>
-    public void SendCommand(string type) => Send(type, null);
+    /// <summary>The tray or the media pop-up asks the UI to play, pause or change the song.</summary>
+    public void SendCommand(string type, object? payload = null) => Send(type, payload);
 
     /// <summary>Tells the UI that the window went to the tray, for the one-time hint.</summary>
     public void NotifyHiddenToTray() => Send("window:hiddenToTray", null);

@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly SessionStore _sessionStore = new();
     private readonly DeveloperTokenProvider _tokenProvider = new();
     private IpcBridge? _bridge;
+    private SmtcService? _mediaSession;
     private bool _quitting;
 
     /// <summary>Set before Show() when the app starts in the tray.</summary>
@@ -280,7 +281,22 @@ public partial class MainWindow : Window
         AppleRequestProxy.Install(core);
 
         _bridge = new IpcBridge(core, _sessionStore, _tokenProvider, this);
-        Closed += (_, _) => _bridge?.Dispose();
+        Closed += (_, _) =>
+        {
+            _mediaSession?.Dispose();
+            _bridge?.Dispose();
+        };
+
+        // The media controls are a bonus: a missing WinRT session must not stop the app.
+        try
+        {
+            _mediaSession = new SmtcService(_bridge);
+            _bridge.MediaSession = _mediaSession;
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Windows media controls are unavailable: {exception.Message}");
+        }
 
         // Warm the developer token in the background; the bridge pushes it when ready.
         _ = _tokenProvider.GetAsync();
@@ -314,7 +330,10 @@ public partial class MainWindow : Window
     {
         var arguments =
             "--autoplay-policy=no-user-gesture-required " +
-            "--enable-features=msWebView2EnableMediaFoundationVideoCapture";
+            "--enable-features=msWebView2EnableMediaFoundationVideoCapture " +
+            // The host owns the Windows media session. Without this the WebView
+            // registers a second one and the media keys go to the wrong place.
+            "--disable-features=MediaSessionService,HardwareMediaKeyHandling";
 
         // Opt-in DevTools protocol endpoint, used to inspect the real window during testing.
         var port = Environment.GetEnvironmentVariable("FLUX_DEVTOOLS_PORT");
