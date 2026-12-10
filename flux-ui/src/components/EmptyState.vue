@@ -85,4 +85,9 @@ const emit = defineEmits<{ signIn: [] }>()
   background: #fff;
   transform: translateY(-1px);
 }
+
+.empty__action:focus-visible {
+  outline: 2px solid var(--flux-accent);
+  outline-offset: 3px;
+}
 </style>
