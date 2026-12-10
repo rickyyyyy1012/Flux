@@ -180,7 +180,7 @@ function onPlay(index: number): void {
 }
 
 .track:focus-visible {
-  outline: 2px solid var(--flux-accent);
+  outline: 2px solid var(--flux-focus);
   outline-offset: -2px;
 }
 
