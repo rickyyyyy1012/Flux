@@ -258,6 +258,12 @@ installer/                 Inno Setup definition and build script
 docs/screenshots/          README screenshots
 ```
 
+## Licence
+
+Flux is released under the MIT licence. See [LICENSE](LICENSE) for the full text.
+
+Third-party libraries and services keep their own licences and terms.
+
 ## Notes
 
 - Apple's web player token can change when Apple updates `music.apple.com`. If sign-in or playback stops working after an Apple update, the token extraction in `Flux.Host/Services/DeveloperTokenProvider.cs` may need an update.
