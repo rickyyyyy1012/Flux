@@ -9,6 +9,8 @@ preview-site/assets/
 # Installer staging and output (rebuilt by installer/build-installer.ps1)
 installer/app/
 installer/output/
+# Copy of LICENSE made by the build script for the installer licence page
+installer/license.txt
 
 # Node
 node_modules/

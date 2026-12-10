@@ -22,6 +22,10 @@ DefaultGroupName=Flux
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 AllowNoIcons=yes
+; The wizard shows the MIT licence on a licence page, so the user must pick
+; "I accept the agreement" before Setup continues. Inno Setup reads only .txt
+; or .rtf here, so build-installer.ps1 copies ..\LICENSE to license.txt first.
+LicenseFile=license.txt
 OutputDir=output
 OutputBaseFilename=FluxSetup-{#MyAppVersion}
 SetupIconFile=..\Flux.Host\flux.ico
@@ -45,6 +49,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; Self-contained publish: .NET runtime, host files and the dist UI bundle.
 Source: "app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The MIT licence must travel with every copy, and the third-party notices
+; list the licences of the bundled packages. Both sit next to Flux.exe.
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Flux"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "{#MyAppUserModelId}"
