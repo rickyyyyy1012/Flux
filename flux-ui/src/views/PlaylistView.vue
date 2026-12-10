@@ -9,6 +9,7 @@ import PlaylistMenu from '@/components/PlaylistMenu.vue'
 import TrackList from '@/components/TrackList.vue'
 import TrackToolbar from '@/components/TrackToolbar.vue'
 import { t } from '@/i18n'
+import { useDeferredValue } from '@/composables/useDeferredValue'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -60,11 +61,13 @@ const loadingTracks = computed(() =>
 
 /* Filter and sort live with this view only, so every playlist opens clean. */
 const query = ref('')
+// The input updates at once; the list rebuilds after a short pause.
+const filterQuery = useDeferredValue(query)
 const sortKey = ref<SortKey>('default')
 const ascending = ref(true)
 
 const visible = computed(() =>
-  orderTracks(playlist.value?.tracks ?? [], query.value, sortKey.value, ascending.value),
+  orderTracks(playlist.value?.tracks ?? [], filterQuery.value, sortKey.value, ascending.value),
 )
 const visibleTracks = computed(() => visible.value.map((row) => row.track))
 /** Unsorted lists keep the playlist position; sorted ones count their own rows. */
@@ -194,8 +197,8 @@ function resetView(): void {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .back:hover {
@@ -230,8 +233,8 @@ function resetView(): void {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .playlist__menu:hover {

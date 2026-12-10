@@ -92,8 +92,8 @@ const fallbackStyle = computed(() => {
   opacity: 0;
   transform: scale(1.02);
   transition:
-    opacity 0.4s ease,
-    transform 0.5s var(--flux-ease);
+    opacity var(--motion-slow) var(--flux-ease),
+    transform var(--motion-slow) var(--flux-ease);
 }
 
 .cover__img--loaded {

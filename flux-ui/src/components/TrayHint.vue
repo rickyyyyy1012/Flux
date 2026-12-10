@@ -72,8 +72,8 @@ import { dismissTrayHint, trayHint } from '@/services/tray'
   border-radius: 7px;
   color: var(--text-dim);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .tray-hint__close:hover {
@@ -84,8 +84,8 @@ import { dismissTrayHint, trayHint } from '@/services/tray'
 .tray-hint-enter-active,
 .tray-hint-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.24s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .tray-hint-enter-from,

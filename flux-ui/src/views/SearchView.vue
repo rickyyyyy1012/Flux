@@ -208,8 +208,8 @@ function playTrack(track: Track): void {
   background: var(--flux-card);
   border: 1px solid var(--flux-hairline);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
 }
 
 .field:focus-within {
@@ -309,7 +309,7 @@ function playTrack(track: Track): void {
   padding: 8px 12px;
   border-radius: 9px;
   text-align: left;
-  transition: background 0.16s ease;
+  transition: background var(--motion-quick) ease;
 }
 
 .hit:hover {
@@ -330,7 +330,7 @@ function playTrack(track: Track): void {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: hit-in 0.35s ease both;
+  animation: hit-in var(--motion-quick) var(--flux-ease) both;
 }
 
 @keyframes hit-in {

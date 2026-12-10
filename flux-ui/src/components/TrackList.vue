@@ -471,9 +471,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
   opacity: 0;
   transform: translateY(-50%);
   transition:
-    opacity 0.16s ease,
-    color 0.16s ease,
-    background 0.16s ease;
+    opacity var(--motion-quick) ease,
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .track-more {
@@ -521,25 +521,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   border-radius: 9px;
   text-align: left;
   color: var(--flux-text-muted);
-  transition: background 0.16s ease;
-  animation: track-in 0.34s var(--flux-ease) both;
-  animation-delay: min(calc(var(--i, 0) * 20ms), 300ms);
-}
-
-/* Scrolling repaints rows; a fade on each new row would look like a flicker. */
-.tracks--virtual .track {
-  animation: none;
-}
-
-@keyframes track-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  transition: background var(--motion-quick) var(--flux-ease);
 }
 
 .track:hover {
@@ -575,7 +557,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
 }
 
 .track__number {
-  transition: opacity 0.14s ease;
+  transition: opacity var(--motion-quick) ease;
 }
 
 .track__marker {
@@ -583,7 +565,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   inset: 0;
   display: grid;
   place-items: center;
-  transition: opacity 0.14s ease;
+  transition: opacity var(--motion-quick) ease;
 }
 
 .track__marker--eq {
@@ -646,7 +628,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: track-art-in 0.35s ease both;
+  animation: track-art-in var(--motion-slow) var(--flux-ease) both;
 }
 
 @keyframes track-art-in {
@@ -712,8 +694,8 @@ async function moveFocus(index: number, step: number): Promise<void> {
 .row-menu-enter-active,
 .row-menu-leave-active {
   transition:
-    opacity 140ms ease,
-    transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity var(--motion-quick) var(--flux-ease),
+    transform var(--motion-quick) var(--flux-ease);
 }
 
 .row-menu-enter-from,

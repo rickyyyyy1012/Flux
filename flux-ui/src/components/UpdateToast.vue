@@ -183,8 +183,8 @@ const percent = computed(() => Math.round(updater.percent))
   border: 1px solid var(--border-hairline);
   cursor: pointer;
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .update__button:hover {
@@ -207,8 +207,8 @@ const percent = computed(() => Math.round(updater.percent))
 .update-enter-active,
 .update-leave-active {
   transition:
-    opacity 0.18s ease,
-    transform 0.22s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .update-enter-from,

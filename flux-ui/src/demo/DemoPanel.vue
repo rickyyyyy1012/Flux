@@ -240,7 +240,7 @@ async function triggerError(): Promise<void> {
   height: 20px;
   border-radius: 5px;
   border: 1px solid transparent;
-  transition: transform 0.16s ease;
+  transition: transform var(--motion-quick) ease;
 }
 
 .demo__theme:hover {

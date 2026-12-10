@@ -201,8 +201,8 @@ function startDrag(): void {
   border-radius: 5px;
   color: var(--flux-text-dim);
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .mini__close:hover {
@@ -228,7 +228,7 @@ function startDrag(): void {
   border-radius: 7px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.16s var(--flux-ease);
+  transition: transform var(--motion-quick) var(--flux-ease);
 }
 
 .mini__art:hover {
@@ -285,8 +285,8 @@ function startDrag(): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.15s ease,
-    background 0.15s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .mini__skip:hover:not(:disabled) {
@@ -303,8 +303,8 @@ function startDrag(): void {
   color: #0a0b10;
   background: var(--flux-text);
   transition:
-    transform 0.16s var(--flux-ease),
-    background 0.16s ease;
+    transform var(--motion-quick) var(--flux-ease),
+    background var(--motion-quick) ease;
 }
 
 .mini__play:hover:not(:disabled) {

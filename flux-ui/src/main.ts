@@ -1,8 +1,6 @@
 import { createPinia } from 'pinia'
-import { Quasar } from 'quasar'
 import { createApp } from 'vue'
 
-import 'quasar/dist/quasar.prod.css'
 import './styles/themes.css'
 import './styles/base.css'
 
@@ -21,15 +19,6 @@ const isAuthCallback = /^#([A-Za-z0-9+/]{200,}={0,2})$/.test(window.location.has
 const app = createApp(isAuthCallback ? AuthCallback : App)
 
 app.use(createPinia())
-app.use(Quasar, {
-  config: {
-    brand: {
-      primary: '#FA2D48',
-      dark: '#11131A',
-      'dark-page': '#090A0F',
-    },
-  },
-})
 
 if (!isAuthCallback) app.use(router)
 

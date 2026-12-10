@@ -39,6 +39,10 @@
     -apple-system, 'Helvetica Neue', Arial, sans-serif;
 
   --flux-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* One motion scale for the whole app: short, ease-out, never bouncy. */
+  --motion-quick: 140ms;
+  --motion-base: 170ms;
+  --motion-slow: 180ms;
 
   color-scheme: dark;
   font-family: var(--flux-font);
@@ -104,6 +108,44 @@ button {
   cursor: pointer;
 }
 
+/*
+ * All interactive controls share one quiet transition. Component styles may
+ * refine it, but the timing and easing tokens stay the same everywhere.
+ */
+button,
+a,
+input,
+select,
+textarea,
+summary,
+[role='button'],
+[role='menuitem'],
+[role='option'],
+[role='switch'],
+[role='tab'] {
+  transition:
+    color var(--motion-quick) var(--flux-ease),
+    background-color var(--motion-quick) var(--flux-ease),
+    border-color var(--motion-quick) var(--flux-ease),
+    opacity var(--motion-quick) var(--flux-ease),
+    box-shadow var(--motion-quick) var(--flux-ease),
+    filter var(--motion-quick) var(--flux-ease),
+    scale var(--motion-quick) var(--flux-ease),
+    outline-offset var(--motion-quick) var(--flux-ease);
+}
+
+/* A small press response; scale is independent of any hover transform. */
+button:not(:disabled):active {
+  scale: 0.97;
+}
+
+/* Full-width list rows keep their size; their button children still respond. */
+.track:active,
+.hit:active,
+.row:active {
+  scale: 1;
+}
+
 img {
   display: block;
   max-width: 100%;
@@ -146,9 +188,9 @@ img {
 .page-enter-active,
 .page-leave-active {
   transition:
-    opacity 0.26s var(--flux-ease),
-    transform 0.32s var(--flux-ease),
-    filter 0.26s var(--flux-ease);
+    opacity var(--motion-base) var(--flux-ease),
+    transform var(--motion-base) var(--flux-ease),
+    filter var(--motion-base) var(--flux-ease);
 }
 
 .page-enter-from {
@@ -166,12 +208,48 @@ img {
 /* Fade used by dialogs, banners and lists */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-base) var(--flux-ease);
 }
 
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* Side panels and dialogs enter without moving the page. */
+.panel-enter-active,
+.panel-leave-active,
+.dialog-enter-active,
+.dialog-leave-active {
+  transition:
+    opacity var(--motion-base) var(--flux-ease),
+    transform var(--motion-base) var(--flux-ease);
+}
+
+.panel-enter-from,
+.panel-leave-to {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.99);
+}
+
+@keyframes heart-pop {
+  from {
+    transform: scale(0.86);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.heart--on svg,
+.track-like--on svg {
+  animation: heart-pop var(--motion-base) var(--flux-ease);
 }
 
 .eyebrow {

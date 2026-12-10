@@ -246,7 +246,7 @@ function onKeydown(event: KeyboardEvent): void {
   background: var(--bg-card);
   border: 1px solid var(--border-hairline-strong);
   box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.95);
-  animation: guide-in 0.24s var(--flux-ease) both;
+  animation: guide-in var(--motion-base) var(--flux-ease) both;
 }
 
 @keyframes guide-in {
@@ -334,7 +334,7 @@ function onKeydown(event: KeyboardEvent): void {
   font-weight: 600;
   color: var(--accent-ink);
   background: var(--accent);
-  transition: filter 0.16s ease;
+  transition: filter var(--motion-quick) ease;
 }
 
 .step__action:hover:not(:disabled) {
@@ -373,7 +373,7 @@ function onKeydown(event: KeyboardEvent): void {
   height: 26px;
   border-radius: 6px;
   border: 1px solid transparent;
-  transition: transform 0.16s ease;
+  transition: transform var(--motion-quick) ease;
 }
 
 .swatch:hover {
@@ -499,7 +499,7 @@ function onKeydown(event: KeyboardEvent): void {
   height: 5px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
-  transition: background 0.2s ease;
+  transition: background var(--motion-base) ease;
 }
 
 .guide__dot--on {
@@ -515,8 +515,8 @@ function onKeydown(event: KeyboardEvent): void {
   color: var(--flux-text-muted);
   background: rgba(255, 255, 255, 0.06);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .guide__btn:hover {

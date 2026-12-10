@@ -70,7 +70,8 @@ function seek(line: LyricLine): void {
 </script>
 
 <template>
-  <aside v-if="ui.lyricsOpen" class="lyrics" :aria-label="t('Lyrics')">
+  <Transition name="panel">
+    <aside v-if="ui.lyricsOpen" class="lyrics" :aria-label="t('Lyrics')">
     <header class="lyrics__head">
       <span class="lyrics__icon" aria-hidden="true">
         <MicVocal :size="13" :stroke-width="2" />
@@ -136,7 +137,8 @@ function seek(line: LyricLine): void {
     <footer v-if="lyricsStore.synced" class="lyrics__foot">
       {{ t('Click a line to play from there') }}
     </footer>
-  </aside>
+    </aside>
+  </Transition>
 </template>
 
 <style scoped>
@@ -190,8 +192,8 @@ function seek(line: LyricLine): void {
   border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .lyrics__btn + .lyrics__btn {
@@ -279,8 +281,8 @@ function seek(line: LyricLine): void {
   font-weight: 550;
   color: var(--flux-text-muted);
   transition:
-    color 0.2s ease,
-    transform 0.24s var(--flux-ease);
+    color var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 button.lyrics__line:hover {

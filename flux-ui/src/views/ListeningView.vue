@@ -254,8 +254,8 @@ const emptyTitle = computed(() => {
   font-weight: 550;
   color: var(--text-muted);
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .range__item:hover {

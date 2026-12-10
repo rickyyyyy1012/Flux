@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import TrackList from '@/components/TrackList.vue'
 import TrackToolbar from '@/components/TrackToolbar.vue'
+import { useDeferredValue } from '@/composables/useDeferredValue'
 import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
@@ -14,11 +15,12 @@ const settings = useSettingsStore()
 const player = usePlayerStore()
 
 const query = ref('')
+const filterQuery = useDeferredValue(query)
 const sortKey = ref<SortKey>('default')
 const ascending = ref(true)
 
 const visible = computed(() =>
-  orderTracks(settings.likes, query.value, sortKey.value, ascending.value),
+  orderTracks(settings.likes, filterQuery.value, sortKey.value, ascending.value),
 )
 const visibleTracks = computed(() => visible.value.map((row) => row.track))
 /** Unsorted lists keep the saved order; sorted ones count their own rows. */

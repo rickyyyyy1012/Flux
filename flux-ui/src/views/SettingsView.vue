@@ -9,7 +9,7 @@ import {
   LogOut,
   Trash2,
 } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import AccentPicker from '@/components/AccentPicker.vue'
 import FluxMark from '@/components/FluxMark.vue'
@@ -65,6 +65,11 @@ onMounted(async () => {
   diagnostics.value = await requestDiagnostics()
   // Read the real Windows state, so a manual change is never hidden.
   windowSettings.value = await requestWindowSettings()
+})
+
+onBeforeUnmount(() => {
+  window.clearTimeout(feedbackTimer)
+  window.clearTimeout(diagnosticsTimer)
 })
 
 async function updateWindowSetting(key: WindowSettingKey, value: boolean): Promise<void> {
@@ -829,7 +834,7 @@ async function refreshLibrary(): Promise<void> {
   gap: 18px;
   padding: 36px 40px 52px;
   max-width: 1040px;
-  animation: settings-in 0.4s var(--flux-ease) both;
+  animation: settings-in var(--motion-base) var(--flux-ease) both;
 }
 
 @keyframes settings-in {
@@ -868,19 +873,19 @@ async function refreshLibrary(): Promise<void> {
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.012));
   border: 1px solid var(--border-hairline);
-  animation: panel-in 0.45s var(--flux-ease) both;
+  animation: panel-in var(--motion-base) var(--flux-ease) both;
 }
 
 .panel:nth-of-type(2) {
-  animation-delay: 40ms;
+  animation-delay: 30ms;
 }
 
 .panel:nth-of-type(3) {
-  animation-delay: 80ms;
+  animation-delay: 60ms;
 }
 
 .panel:nth-of-type(4) {
-  animation-delay: 120ms;
+  animation-delay: 90ms;
 }
 
 @keyframes panel-in {
@@ -924,12 +929,12 @@ async function refreshLibrary(): Promise<void> {
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid var(--border-hairline);
   transition:
-    transform 0.24s var(--flux-ease),
-    border-color 0.2s ease,
-    background 0.2s ease,
-    box-shadow 0.24s ease;
-  animation: theme-in 0.4s var(--flux-ease) both;
-  animation-delay: min(calc(var(--i) * 26ms), 240ms);
+    transform var(--motion-base) var(--flux-ease),
+    border-color var(--motion-base) ease,
+    background var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
+  animation: theme-in var(--motion-base) var(--flux-ease) both;
+  animation-delay: min(calc(var(--i) * 20ms), 120ms);
 }
 
 @keyframes theme-in {
@@ -1126,8 +1131,8 @@ async function refreshLibrary(): Promise<void> {
   border: 1px solid var(--border-hairline);
   cursor: pointer;
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .lb__button:hover:not(:disabled) {
@@ -1203,8 +1208,8 @@ async function refreshLibrary(): Promise<void> {
   font-weight: 550;
   color: var(--text-muted);
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .segmented__item:hover {
@@ -1243,9 +1248,9 @@ async function refreshLibrary(): Promise<void> {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid var(--border-hairline-strong);
   transition:
-    transform 0.2s var(--flux-ease),
-    background 0.2s ease,
-    opacity 0.2s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) ease,
+    opacity var(--motion-base) ease;
 }
 
 .action__button:hover:not(:disabled) {
@@ -1424,9 +1429,9 @@ async function refreshLibrary(): Promise<void> {
   font-size: 12px;
   font-weight: 600;
   transition:
-    transform 0.2s var(--flux-ease),
-    background 0.2s ease,
-    filter 0.2s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) ease,
+    filter var(--motion-base) ease;
 }
 
 .signout {
@@ -1499,8 +1504,8 @@ async function refreshLibrary(): Promise<void> {
   border: 1px solid var(--border-hairline);
   cursor: pointer;
   transition:
-    background 0.16s ease,
-    border-color 0.16s ease;
+    background var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
 }
 
 .about__check:hover:not(:disabled) {

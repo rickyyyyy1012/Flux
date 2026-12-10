@@ -77,7 +77,9 @@ watch(
     <PlayerBar />
     <CommandPalette />
     <LyricsFullScreen v-if="ui.lyricsFull" />
-    <WelcomeGuide v-if="ui.guideOpen" />
+    <Transition name="dialog">
+      <WelcomeGuide v-if="ui.guideOpen" />
+    </Transition>
     <ErrorToast />
     <UpdateToast />
     <TrayHint />
@@ -138,8 +140,8 @@ watch(
 .toast-enter-active,
 .toast-leave-active {
   transition:
-    opacity 0.18s ease,
-    transform 0.22s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .toast-enter-from,

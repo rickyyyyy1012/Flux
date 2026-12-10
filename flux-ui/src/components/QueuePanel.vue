@@ -81,7 +81,8 @@ async function move(index: number, delta: number): Promise<void> {
 </script>
 
 <template>
-  <aside v-if="ui.queueOpen" class="queue" :aria-label="t('Queue')">
+  <Transition name="panel">
+    <aside v-if="ui.queueOpen" class="queue" :aria-label="t('Queue')">
     <header class="queue__head">
       <span class="queue__title">{{ t('Queue') }}</span>
       <span class="queue__count">{{ countLabel }}</span>
@@ -176,8 +177,9 @@ async function move(index: number, delta: number): Promise<void> {
           </button>
         </li>
       </ol>
-    </section>
-  </aside>
+      </section>
+    </aside>
+  </Transition>
 </template>
 
 <style scoped>
@@ -227,8 +229,8 @@ async function move(index: number, delta: number): Promise<void> {
   border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .queue__close:hover {
@@ -282,9 +284,9 @@ async function move(index: number, delta: number): Promise<void> {
   border-radius: 8px;
   border: 1px solid transparent;
   transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    opacity 0.14s ease;
+    background var(--motion-quick) ease,
+    border-color var(--motion-quick) ease,
+    opacity var(--motion-quick) ease;
 }
 
 .queue-row:hover {
@@ -355,9 +357,9 @@ async function move(index: number, delta: number): Promise<void> {
   border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    color 0.14s ease,
-    background 0.14s ease,
-    opacity 0.14s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    opacity var(--motion-quick) ease;
 }
 
 .queue-row__btn:hover:not(:disabled) {

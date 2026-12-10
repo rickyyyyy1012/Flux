@@ -173,7 +173,7 @@ function seek(line: LyricLine): void {
   flex-direction: column;
   background: var(--flux-bg);
   color: var(--flux-text);
-  animation: stage-in 0.26s var(--flux-ease) both;
+  animation: stage-in var(--motion-base) var(--flux-ease) both;
 }
 
 @keyframes stage-in {
@@ -247,9 +247,9 @@ function seek(line: LyricLine): void {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease,
-    transform 0.16s var(--flux-ease);
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    transform var(--motion-quick) var(--flux-ease);
 }
 
 .stage__btn:hover {
@@ -302,9 +302,9 @@ function seek(line: LyricLine): void {
   letter-spacing: -0.02em;
   color: rgba(255, 255, 255, 0.34);
   transition:
-    color 0.24s ease,
-    transform 0.3s var(--flux-ease),
-    opacity 0.24s ease;
+    color var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease),
+    opacity var(--motion-base) ease;
 }
 
 .stage__line--past {

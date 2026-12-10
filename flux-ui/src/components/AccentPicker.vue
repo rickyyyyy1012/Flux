@@ -126,8 +126,8 @@ function commit(): void {
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   transition:
-    transform 0.16s var(--flux-ease),
-    box-shadow 0.16s ease;
+    transform var(--motion-quick) var(--flux-ease),
+    box-shadow var(--motion-quick) ease;
 }
 
 .accent__swatch:hover {

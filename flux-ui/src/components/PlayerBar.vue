@@ -16,13 +16,13 @@ import { computed } from 'vue'
 import CoverArt from './CoverArt.vue'
 import ExplicitBadge from './ExplicitBadge.vue'
 import LyricsPanel from './LyricsPanel.vue'
+import PlayerProgress from './PlayerProgress.vue'
 import QueuePanel from './QueuePanel.vue'
 import ScrubBar from './ScrubBar.vue'
 import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
-import { formatDuration } from '@/utils/format'
 
 const player = usePlayerStore()
 const settings = useSettingsStore()
@@ -35,21 +35,7 @@ const liked = computed(() =>
 )
 const likeLabel = computed(() => t(liked.value ? 'Remove like' : 'Like song'))
 
-const seekMax = computed(() => Math.max(1000, player.durationMs))
-const seekValue = computed(() => Math.min(player.positionMs, seekMax.value))
 const volumePercent = computed(() => Math.round(player.volume * 100))
-
-function onScrub(value: number | null): void {
-  if (value === null || !player.hasQueue) return
-  player.isScrubbing = true
-  player.positionMs = value
-}
-
-function commitScrub(value: number | null): void {
-  if (value === null || !player.hasQueue) return
-  player.seekTo(value)
-  player.isScrubbing = false
-}
 
 function onVolume(value: number | null): void {
   if (value === null) return
@@ -164,19 +150,7 @@ function onVolume(value: number | null): void {
         </button>
       </div>
 
-      <div class="scrub">
-        <span class="scrub__time">{{ formatDuration(player.positionMs) }}</span>
-        <ScrubBar
-          class="scrub__slider"
-          :model-value="seekValue"
-          :max="seekMax"
-          :label="t('Track progress')"
-          :disabled="!player.hasQueue"
-          @input="onScrub"
-          @change="commitScrub"
-        />
-        <span class="scrub__time scrub__time--right">{{ formatDuration(player.durationMs) }}</span>
-      </div>
+      <PlayerProgress />
     </div>
 
     <!-- Right 25%: lyrics, queue, like, volume -->
@@ -325,8 +299,8 @@ function onVolume(value: number | null): void {
   border-radius: 7px;
   color: var(--flux-text-dim);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .notice__close:hover {
@@ -337,8 +311,8 @@ function onVolume(value: number | null): void {
 .notice-enter-active,
 .notice-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.24s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .notice-enter-from,
@@ -351,8 +325,8 @@ function onVolume(value: number | null): void {
 .art-enter-active,
 .art-leave-active {
   transition:
-    opacity 0.22s ease,
-    transform 0.26s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .art-enter-from {
@@ -450,9 +424,9 @@ function onVolume(value: number | null): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    transform 0.16s var(--flux-ease),
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    transform var(--motion-quick) var(--flux-ease),
+    background var(--motion-quick) ease;
 }
 
 .transport__skip:hover:not(:disabled) {
@@ -473,9 +447,9 @@ function onVolume(value: number | null): void {
   color: #0a0b10;
   background: var(--flux-text);
   transition:
-    transform 0.2s var(--flux-ease),
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    transform var(--motion-base) var(--flux-ease),
+    box-shadow var(--motion-base) ease,
+    background var(--motion-base) ease;
 }
 
 .transport__play:hover:not(:disabled) {
@@ -497,30 +471,6 @@ function onVolume(value: number | null): void {
   cursor: not-allowed;
 }
 
-.scrub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-}
-
-.scrub__time {
-  width: 36px;
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--flux-text-dim);
-  letter-spacing: 0.01em;
-}
-
-.scrub__time--right {
-  text-align: right;
-}
-
-.scrub__slider {
-  flex: 1;
-  min-width: 0;
-}
-
 /* Right */
 .player__right {
   display: flex;
@@ -539,8 +489,8 @@ function onVolume(value: number | null): void {
   border-radius: 999px;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .queue-button:hover {
@@ -572,9 +522,9 @@ function onVolume(value: number | null): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    background 0.16s ease,
-    transform 0.16s var(--flux-ease);
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    transform var(--motion-quick) var(--flux-ease);
 }
 
 .heart:hover {
@@ -600,8 +550,8 @@ function onVolume(value: number | null): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .volume__button:hover {
@@ -617,8 +567,8 @@ function onVolume(value: number | null): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .lyrics-button:hover {

@@ -288,8 +288,8 @@ function isActive(path: string): boolean {
   font-weight: 500;
   color: var(--flux-text-muted);
   transition:
-    background 0.18s ease,
-    color 0.18s ease;
+    background var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .nav-item:hover {
@@ -302,7 +302,7 @@ function isActive(path: string): boolean {
   color: var(--flux-text);
 }
 
-.nav-item--active::before {
+.nav-item::before {
   content: '';
   position: absolute;
   left: -12px;
@@ -312,7 +312,17 @@ function isActive(path: string): boolean {
   border-radius: 0 2px 2px 0;
   background: var(--flux-accent);
   box-shadow: 0 0 10px var(--flux-accent);
-  transform: translateY(-50%);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.35);
+  transform-origin: center left;
+  transition:
+    opacity var(--motion-base) var(--flux-ease),
+    transform var(--motion-base) var(--flux-ease);
+}
+
+.nav-item--active::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
 }
 
 .sidebar__section {
@@ -347,9 +357,9 @@ function isActive(path: string): boolean {
   background: rgba(255, 255, 255, 0.03);
   border: 1px dashed var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease,
-    border-color 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
 }
 
 .sidebar__new:hover {
@@ -390,9 +400,9 @@ function isActive(path: string): boolean {
   opacity: 0;
   transform: translateY(-50%);
   transition:
-    opacity 0.14s ease,
-    color 0.14s ease,
-    background 0.14s ease;
+    opacity var(--motion-quick) ease,
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .playlist-row:hover .playlist-row__more,
@@ -420,8 +430,8 @@ function isActive(path: string): boolean {
   font-size: 12.5px;
   color: var(--flux-text-muted);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .playlist-link:hover {
@@ -471,9 +481,9 @@ function isActive(path: string): boolean {
   background: linear-gradient(150deg, #ff4d63, #d3122c);
   box-shadow: 0 10px 22px -14px rgba(250, 45, 72, 0.9);
   transition:
-    transform 0.18s var(--flux-ease),
-    filter 0.18s ease,
-    opacity 0.18s ease;
+    transform var(--motion-base) var(--flux-ease),
+    filter var(--motion-base) ease,
+    opacity var(--motion-base) ease;
 }
 
 .sidebar__signin:hover:not(:disabled) {
@@ -533,8 +543,8 @@ function isActive(path: string): boolean {
   border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .profile__action:hover {
@@ -557,8 +567,8 @@ function isActive(path: string): boolean {
   font-size: 11.5px;
   color: var(--flux-text-dim);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .settings-link:hover {

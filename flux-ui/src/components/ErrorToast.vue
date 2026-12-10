@@ -63,7 +63,7 @@ function showDetails(): void {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.09);
   border: 1px solid var(--border-hairline-strong);
-  transition: background 0.16s ease;
+  transition: background var(--motion-quick) ease;
 }
 
 .error-toast__action:hover {
@@ -79,8 +79,8 @@ function showDetails(): void {
   border-radius: 7px;
   color: var(--text-dim);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .error-toast__close:hover {
@@ -91,8 +91,8 @@ function showDetails(): void {
 .error-toast-enter-active,
 .error-toast-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.24s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .error-toast-enter-from,
