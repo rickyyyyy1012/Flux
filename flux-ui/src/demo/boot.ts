@@ -8,6 +8,7 @@ import '@/styles/base.css'
 
 import App from '@/App.vue'
 import { router } from '@/router'
+import { installErrorHandling } from '@/services/errors'
 import { setLyricsProvider } from '@/services/lyrics'
 
 import DemoPanel from './DemoPanel.vue'
@@ -33,6 +34,7 @@ app.use(Quasar, {
   },
 })
 app.use(router)
+installErrorHandling(app)
 app.mount('#app')
 
 // The demo controls live in their own small app, so no app component changes.

@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { Check, RefreshCw, ShieldCheck, Sparkles, LogOut, Trash2 } from 'lucide-vue-next'
+import {
+  Check,
+  ClipboardCopy,
+  FolderOpen,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  LogOut,
+  Trash2,
+} from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 
 import AccentPicker from '@/components/AccentPicker.vue'
 import FluxMark from '@/components/FluxMark.vue'
 import SpringToggle from '@/components/SpringToggle.vue'
 import { LOCALES, t } from '@/i18n'
-import { requestAppInfo, type AppInfo } from '@/services/ipc'
+import { copyDiagnostics, openLogFolder } from '@/services/errors'
+import { requestAppInfo, requestDiagnostics, type AppInfo, type Diagnostics } from '@/services/ipc'
 import { music } from '@/services/musickit'
 import { SHORTCUTS } from '@/services/shortcuts'
 import pkg from '../../package.json'
@@ -27,11 +37,28 @@ const confirmingClear = ref(false)
 const listenFeedback = ref<string | null>(null)
 const feedback = ref<string | null>(null)
 const appInfo = ref<AppInfo | null>(null)
+const diagnostics = ref<Diagnostics | null>(null)
+const diagnosticsFeedback = ref<string | null>(null)
 let feedbackTimer: number | undefined
+let diagnosticsTimer: number | undefined
 
 onMounted(async () => {
   appInfo.value = await requestAppInfo()
+  diagnostics.value = await requestDiagnostics()
 })
+
+function openLogs(): void {
+  openLogFolder()
+}
+
+async function copyLogs(): Promise<void> {
+  const copied = await copyDiagnostics()
+  diagnosticsFeedback.value = t(
+    copied ? 'Diagnostics copied.' : 'Could not copy the diagnostics.',
+  )
+  window.clearTimeout(diagnosticsTimer)
+  diagnosticsTimer = window.setTimeout(() => (diagnosticsFeedback.value = null), 3200)
+}
 
 function dependency(name: string): string {
   const version = (pkg.dependencies as Record<string, string>)[name] ?? ''
@@ -319,6 +346,50 @@ async function refreshLibrary(): Promise<void> {
         </button>
         <Transition name="fade">
           <p v-if="listenFeedback" class="action__feedback">{{ listenFeedback }}</p>
+        </Transition>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>{{ t('Privacy and diagnostics') }}</h2>
+        <p>{{ t('Find and report problems. Logs stay on this computer.') }}</p>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Send anonymous error reports') }}</p>
+            <p class="row__hint">
+              {{ t('When off, no error report is sent to the host and no error notice appears. The local log still works.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.errorReports"
+            :label="t('Send anonymous error reports')"
+          />
+        </div>
+      </div>
+
+      <div class="diagnostics">
+        <div class="diagnostics__copy">
+          <p class="row__title">{{ t('Log folder') }}</p>
+          <p class="diagnostics__path" :title="diagnostics?.logPath">
+            {{ diagnostics?.logPath ?? t('Loading…') }}
+          </p>
+        </div>
+        <div class="diagnostics__actions">
+          <button class="action__button" type="button" @click="openLogs">
+            <FolderOpen :size="14" :stroke-width="2" />
+            <span>{{ t('Open log folder') }}</span>
+          </button>
+          <button class="action__button" type="button" @click="copyLogs">
+            <ClipboardCopy :size="14" :stroke-width="2" />
+            <span>{{ t('Copy diagnostics') }}</span>
+          </button>
+        </div>
+        <Transition name="fade">
+          <p v-if="diagnosticsFeedback" class="action__feedback">{{ diagnosticsFeedback }}</p>
         </Transition>
       </div>
     </section>
@@ -803,6 +874,35 @@ async function refreshLibrary(): Promise<void> {
 .keys__action {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* Privacy and diagnostics */
+.diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.diagnostics__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.diagnostics__path {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.diagnostics__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* Account */

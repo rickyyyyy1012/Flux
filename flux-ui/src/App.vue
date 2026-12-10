@@ -4,6 +4,7 @@ import { RouterView, useRoute } from 'vue-router'
 
 import AppSidebar from '@/components/AppSidebar.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
+import ErrorToast from '@/components/ErrorToast.vue'
 import LyricsFullScreen from '@/components/LyricsFullScreen.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
@@ -63,6 +64,7 @@ watch(
     <CommandPalette />
     <LyricsFullScreen v-if="ui.lyricsFull" />
     <WelcomeGuide v-if="ui.guideOpen" />
+    <ErrorToast />
 
     <!-- Shortcut feedback for volume, seek, mute and theme changes. -->
     <Transition name="toast">

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import type { Track } from '@/types'
 import { isLocale, setLocale, type Locale } from '@/i18n'
+import { setErrorReportingEnabled } from '@/services/errors'
 import { isHost } from '@/services/ipc'
 import { setLibrarySongRating } from '@/services/ratings'
 import { ACCENT_VARS, accentTokens, normalizeAccent } from '@/utils/accent'
@@ -57,6 +58,8 @@ interface PersistedSettings {
   /** Liked songs, newest first. Apple has no endpoint that lists ratings, so
    *  this saved list is what the Liked Songs page reads. */
   likes: Track[]
+  /** Send UI error reports to the host and show the error notice. */
+  errorReports: boolean
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -71,6 +74,7 @@ const DEFAULTS: PersistedSettings = {
   locale: 'en',
   guideFinished: false,
   likes: [],
+  errorReports: true,
 }
 
 function isTheme(value: unknown): value is ThemeId {
@@ -124,6 +128,8 @@ function readStored(): PersistedSettings {
       guideFinished:
         typeof parsed.guideFinished === 'boolean' ? parsed.guideFinished : DEFAULTS.guideFinished,
       likes: readLikes(parsed.likes),
+      errorReports:
+        typeof parsed.errorReports === 'boolean' ? parsed.errorReports : DEFAULTS.errorReports,
     }
   } catch {
     return { ...DEFAULTS }
@@ -148,6 +154,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const guideFinished = ref(stored.guideFinished)
   /** Liked songs, newest first. */
   const likes = ref<Track[]>(stored.likes)
+  /** Send anonymous UI error reports to the host. On by default. */
+  const errorReports = ref(stored.errorReports)
 
   function isLiked(track: Track): boolean {
     return likes.value.some(
@@ -218,6 +226,7 @@ export const useSettingsStore = defineStore('settings', () => {
       locale: locale.value,
       guideFinished: guideFinished.value,
       likes: likes.value,
+      errorReports: errorReports.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -228,6 +237,7 @@ export const useSettingsStore = defineStore('settings', () => {
 
   watch([theme, reducedMotion, accent], apply, { immediate: true })
   watch(locale, setLocale, { immediate: true })
+  watch(errorReports, setErrorReportingEnabled, { immediate: true })
   watch(
     [
       theme,
@@ -241,6 +251,7 @@ export const useSettingsStore = defineStore('settings', () => {
       locale,
       guideFinished,
       likes,
+      errorReports,
     ],
     persist,
   )
@@ -258,6 +269,7 @@ export const useSettingsStore = defineStore('settings', () => {
     locale,
     guideFinished,
     likes,
+    errorReports,
     setTheme,
     setAccent,
     resetAccent,

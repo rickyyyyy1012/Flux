@@ -9,6 +9,7 @@ import './styles/base.css'
 import App from './App.vue'
 import AuthCallback from './AuthCallback.vue'
 import { router } from './router'
+import { installErrorHandling } from './services/errors'
 
 /**
  * Apple's authorization popup returns with the MusicKit token in the location hash:
@@ -31,5 +32,8 @@ app.use(Quasar, {
 })
 
 if (!isAuthCallback) app.use(router)
+
+// Hook the error handlers before the first component runs.
+installErrorHandling(app)
 
 app.mount('#app')

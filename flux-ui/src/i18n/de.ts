@@ -243,6 +243,17 @@ export const de: Record<string, string> = {
     'Die Mediathek konnte nicht neu geladen werden. Versuche es erneut.',
   'Library refreshed. {count} playlists loaded.':
     'Mediathek neu geladen. {count} Playlists geladen.',
+  'Privacy and diagnostics': 'Datenschutz und Diagnose',
+  'Find and report problems. Logs stay on this computer.':
+    'Probleme finden und melden. Protokolle bleiben auf diesem Computer.',
+  'Send anonymous error reports': 'Anonyme Fehlerberichte senden',
+  'When off, no error report is sent to the host and no error notice appears. The local log still works.':
+    'Wenn aus, geht kein Fehlerbericht an den Host und es erscheint kein Fehlerhinweis. Das lokale Protokoll funktioniert weiter.',
+  'Log folder': 'Protokollordner',
+  'Open log folder': 'Protokollordner öffnen',
+  'Copy diagnostics': 'Diagnose kopieren',
+  'Diagnostics copied.': 'Diagnose kopiert.',
+  'Could not copy the diagnostics.': 'Die Diagnose konnte nicht kopiert werden.',
   'Account & Session': 'Konto & Sitzung',
   'The user token is stored encrypted on this computer.':
     'Das Nutzer-Token liegt verschlüsselt auf diesem Computer.',
@@ -360,6 +371,9 @@ export const de: Record<string, string> = {
   'Unknown artist': 'Unbekannter Künstler',
   'Unknown track': 'Unbekannter Titel',
   'Unknown album': 'Unbekanntes Album',
+  'Something went wrong': 'Etwas ist schiefgelaufen',
+  Details: 'Details',
+  'Dismiss error notice': 'Fehlerhinweis schließen',
   'Untitled playlist': 'Playlist ohne Namen',
 
   // Dates and durations

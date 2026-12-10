@@ -57,6 +57,14 @@ export function installFakeHost(): void {
               webview2: 'demo',
             })
             break
+          case 'logs:diagnostics':
+            emit('logs:diagnostics', {
+              version: DEMO_VERSION,
+              os: 'Browser demo',
+              logPath: 'Not available in the demo',
+              lines: [],
+            })
+            break
           default:
             // window:*, discord:* and other host calls have nothing to do here.
             break
