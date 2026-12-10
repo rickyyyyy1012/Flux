@@ -16,7 +16,16 @@ import FluxMark from '@/components/FluxMark.vue'
 import SpringToggle from '@/components/SpringToggle.vue'
 import { LOCALES, t } from '@/i18n'
 import { copyDiagnostics, openLogFolder } from '@/services/errors'
-import { requestAppInfo, requestDiagnostics, type AppInfo, type Diagnostics } from '@/services/ipc'
+import {
+  requestAppInfo,
+  requestDiagnostics,
+  requestWindowSettings,
+  setWindowSetting,
+  type AppInfo,
+  type Diagnostics,
+  type WindowSettingKey,
+  type WindowSettings,
+} from '@/services/ipc'
 import { music } from '@/services/musickit'
 import { SHORTCUTS } from '@/services/shortcuts'
 import pkg from '../../package.json'
@@ -39,13 +48,21 @@ const feedback = ref<string | null>(null)
 const appInfo = ref<AppInfo | null>(null)
 const diagnostics = ref<Diagnostics | null>(null)
 const diagnosticsFeedback = ref<string | null>(null)
+const windowSettings = ref<WindowSettings | null>(null)
 let feedbackTimer: number | undefined
 let diagnosticsTimer: number | undefined
 
 onMounted(async () => {
   appInfo.value = await requestAppInfo()
   diagnostics.value = await requestDiagnostics()
+  // Read the real Windows state, so a manual change is never hidden.
+  windowSettings.value = await requestWindowSettings()
 })
+
+async function updateWindowSetting(key: WindowSettingKey, value: boolean): Promise<void> {
+  const next = await setWindowSetting(key, value)
+  if (next) windowSettings.value = next
+}
 
 function openLogs(): void {
   openLogFolder()
@@ -298,6 +315,58 @@ async function refreshLibrary(): Promise<void> {
         >
           <span>{{ item.name }}</span>
         </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>{{ t('Window and startup') }}</h2>
+        <p>{{ t('How Flux closes and how it opens with Windows.') }}</p>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Close to tray') }}</p>
+            <p class="row__hint">
+              {{ t('The X button hides Flux in the tray instead of quitting.') }}
+            </p>
+          </div>
+          <SpringToggle
+            :model-value="windowSettings?.closeToTray ?? false"
+            :label="t('Close to tray')"
+            :disabled="!windowSettings"
+            @update:model-value="updateWindowSetting('closeToTray', $event)"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Start Flux when Windows starts') }}</p>
+            <p class="row__hint">
+              {{ t('Flux opens after you sign in to Windows. No admin rights are needed.') }}
+            </p>
+          </div>
+          <SpringToggle
+            :model-value="windowSettings?.startWithWindows ?? false"
+            :label="t('Start Flux when Windows starts')"
+            :disabled="!windowSettings"
+            @update:model-value="updateWindowSetting('startWithWindows', $event)"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Start minimised') }}</p>
+            <p class="row__hint">{{ t('Only used when Flux starts with Windows.') }}</p>
+          </div>
+          <SpringToggle
+            :model-value="windowSettings?.startMinimized ?? false"
+            :label="t('Start minimised')"
+            :disabled="!windowSettings || !windowSettings.startWithWindows"
+            @update:model-value="updateWindowSetting('startMinimized', $event)"
+          />
+        </div>
       </div>
     </section>
 

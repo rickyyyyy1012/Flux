@@ -8,12 +8,14 @@ import ErrorToast from '@/components/ErrorToast.vue'
 import LyricsFullScreen from '@/components/LyricsFullScreen.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
+import TrayHint from '@/components/TrayHint.vue'
 import WelcomeGuide from '@/components/WelcomeGuide.vue'
 import { t } from '@/i18n'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
 import { startGlobalShortcuts } from '@/services/shortcuts'
+import { startTrayCommands } from '@/services/tray'
 import { useAuthStore } from '@/stores/auth'
 // Instantiating the store applies the saved theme before the first paint.
 import { useSettingsStore } from '@/stores/settings'
@@ -30,6 +32,7 @@ onMounted(() => {
   startDiscordPresence()
   startListeningTracker()
   startGlobalShortcuts()
+  startTrayCommands()
   // First start only: the guide saves "finished" so it never opens again.
   if (!settings.guideFinished) ui.openGuide()
 })
@@ -65,6 +68,7 @@ watch(
     <LyricsFullScreen v-if="ui.lyricsFull" />
     <WelcomeGuide v-if="ui.guideOpen" />
     <ErrorToast />
+    <TrayHint />
 
     <!-- Shortcut feedback for volume, seek, mute and theme changes. -->
     <Transition name="toast">

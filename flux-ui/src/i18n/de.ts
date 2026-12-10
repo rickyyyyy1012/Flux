@@ -228,6 +228,21 @@ export const de: Record<string, string> = {
   'The welcome guide opens once on a new install. Watch it again here.':
     'Die Willkommens-Tour erscheint einmal bei einer neuen Installation. Hier kannst du sie erneut ansehen.',
   'Show the welcome guide again': 'Willkommens-Tour erneut zeigen',
+  'Window and startup': 'Fenster und Autostart',
+  'How Flux closes and how it opens with Windows.':
+    'Wie Flux schließt und wie es mit Windows öffnet.',
+  'Close to tray': 'In den Infobereich schließen',
+  'The X button hides Flux in the tray instead of quitting.':
+    'Das X versteckt Flux im Infobereich, statt die App zu beenden.',
+  'Start Flux when Windows starts': 'Flux beim Windows-Start öffnen',
+  'Flux opens after you sign in to Windows. No admin rights are needed.':
+    'Flux öffnet nach der Anmeldung bei Windows. Es sind keine Administratorrechte nötig.',
+  'Start minimised': 'Minimiert starten',
+  'Only used when Flux starts with Windows.': 'Gilt nur, wenn Flux mit Windows startet.',
+  'Flux is still running in the tray': 'Flux läuft weiter im Infobereich',
+  'Right-click the tray icon and choose Quit to close Flux.':
+    'Rechtsklick auf das Symbol im Infobereich und „Beenden“ wählen, um Flux zu schließen.',
+  'Dismiss tray hint': 'Hinweis schließen',
   'Library & Cache': 'Mediathek & Cache',
   'Cached tracks make replays instant. Clear them when your library changes.':
     'Zwischengespeicherte Titel starten sofort. Leere sie, wenn sich deine Mediathek ändert.',

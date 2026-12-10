@@ -24,6 +24,14 @@ export interface DeveloperTokenPayload {
   error?: string | null
 }
 
+export interface WindowSettings {
+  closeToTray: boolean
+  startMinimized: boolean
+  startWithWindows: boolean
+}
+
+export type WindowSettingKey = 'closeToTray' | 'startMinimized' | 'startWithWindows'
+
 export interface Diagnostics {
   version: string
   os: string
@@ -41,6 +49,8 @@ type HostMessage =
   | { type: 'app:info'; payload: { mode: 'debug' | 'release'; version: string } }
   | { type: 'logs:diagnostics'; payload: Diagnostics }
   | { type: 'clipboard:written'; payload: { ok: boolean } }
+  | { type: 'window:settings'; payload: WindowSettings }
+  | { type: 'window:hiddenToTray' }
   | { type: string; payload?: unknown }
 
 interface WebView2Host {
@@ -268,6 +278,58 @@ export function copyViaHost(text: string, timeoutMs = 2000): Promise<boolean> {
     const timer = window.setTimeout(() => finish(false), timeoutMs)
 
     postToHost('clipboard:write', { text })
+  })
+}
+
+/** The real window and startup state from the host, not a saved UI copy. */
+export function requestWindowSettings(timeoutMs = 2500): Promise<WindowSettings | null> {
+  if (!isHost) return Promise.resolve(null)
+
+  return new Promise((resolve) => {
+    let done = false
+    const finish = (value: WindowSettings | null) => {
+      if (done) return
+      done = true
+      off()
+      window.clearTimeout(timer)
+      resolve(value)
+    }
+    const off = onHostMessage((message) => {
+      if (message.type === 'window:settings') {
+        finish((message.payload as WindowSettings) ?? null)
+      }
+    })
+    const timer = window.setTimeout(() => finish(null), timeoutMs)
+
+    postToHost('window:settings')
+  })
+}
+
+/** Applies one switch and answers with the real state after the change. */
+export function setWindowSetting(
+  key: WindowSettingKey,
+  enabled: boolean,
+  timeoutMs = 3000,
+): Promise<WindowSettings | null> {
+  if (!isHost) return Promise.resolve(null)
+
+  return new Promise((resolve) => {
+    let done = false
+    const finish = (value: WindowSettings | null) => {
+      if (done) return
+      done = true
+      off()
+      window.clearTimeout(timer)
+      resolve(value)
+    }
+    const off = onHostMessage((message) => {
+      if (message.type === 'window:settings') {
+        finish((message.payload as WindowSettings) ?? null)
+      }
+    })
+    const timer = window.setTimeout(() => finish(null), timeoutMs)
+
+    postToHost('window:set', { key, enabled })
   })
 }
 

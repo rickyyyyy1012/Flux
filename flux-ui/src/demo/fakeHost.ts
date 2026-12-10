@@ -18,6 +18,7 @@ const DEMO_VERSION = '1.0.0-demo'
 
 export function installFakeHost(): void {
   const listeners = new Set<HostListener>()
+  const windowSettings = { closeToTray: true, startMinimized: true, startWithWindows: false }
 
   function emit(type: string, payload?: unknown): void {
     const event = { data: { type, payload } } as MessageEvent
@@ -57,6 +58,18 @@ export function installFakeHost(): void {
               webview2: 'demo',
             })
             break
+          case 'window:settings':
+            emit('window:settings', { ...windowSettings })
+            break
+          case 'window:set': {
+            const body = (message.payload ?? {}) as { key?: string; enabled?: boolean }
+            const value = Boolean(body.enabled)
+            if (body.key === 'closeToTray') windowSettings.closeToTray = value
+            else if (body.key === 'startMinimized') windowSettings.startMinimized = value
+            else if (body.key === 'startWithWindows') windowSettings.startWithWindows = value
+            emit('window:settings', { ...windowSettings })
+            break
+          }
           case 'logs:diagnostics':
             emit('logs:diagnostics', {
               version: DEMO_VERSION,

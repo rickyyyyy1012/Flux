@@ -60,6 +60,8 @@ interface PersistedSettings {
   likes: Track[]
   /** Send UI error reports to the host and show the error notice. */
   errorReports: boolean
+  /** True after the tray hint was shown once on this install. */
+  trayHintShown: boolean
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -75,6 +77,7 @@ const DEFAULTS: PersistedSettings = {
   guideFinished: false,
   likes: [],
   errorReports: true,
+  trayHintShown: false,
 }
 
 function isTheme(value: unknown): value is ThemeId {
@@ -130,6 +133,8 @@ function readStored(): PersistedSettings {
       likes: readLikes(parsed.likes),
       errorReports:
         typeof parsed.errorReports === 'boolean' ? parsed.errorReports : DEFAULTS.errorReports,
+      trayHintShown:
+        typeof parsed.trayHintShown === 'boolean' ? parsed.trayHintShown : DEFAULTS.trayHintShown,
     }
   } catch {
     return { ...DEFAULTS }
@@ -156,6 +161,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const likes = ref<Track[]>(stored.likes)
   /** Send anonymous UI error reports to the host. On by default. */
   const errorReports = ref(stored.errorReports)
+  /** True after the tray hint was shown once on this install. */
+  const trayHintShown = ref(stored.trayHintShown)
 
   function isLiked(track: Track): boolean {
     return likes.value.some(
@@ -227,6 +234,7 @@ export const useSettingsStore = defineStore('settings', () => {
       guideFinished: guideFinished.value,
       likes: likes.value,
       errorReports: errorReports.value,
+      trayHintShown: trayHintShown.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -252,6 +260,7 @@ export const useSettingsStore = defineStore('settings', () => {
       guideFinished,
       likes,
       errorReports,
+      trayHintShown,
     ],
     persist,
   )
@@ -270,6 +279,7 @@ export const useSettingsStore = defineStore('settings', () => {
     guideFinished,
     likes,
     errorReports,
+    trayHintShown,
     setTheme,
     setAccent,
     resetAccent,
