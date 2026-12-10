@@ -16,6 +16,9 @@ AppId={{B7F3D9C2-4A1E-4E77-9C41-2F6E8A5B1D03}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+; The Windows SDK terms ask for a valid copyright notice on the program. Inno
+; Setup writes this into the setup file's version info (Copyright field).
+AppCopyright=Copyright (C) 2026 Ricardo Prisecaru
 ; Lowest privileges: installs for the current user, so there is no UAC prompt.
 DefaultDirName={autopf}\Flux
 DefaultGroupName=Flux
