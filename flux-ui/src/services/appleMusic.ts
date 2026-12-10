@@ -59,6 +59,13 @@ function text(value: unknown): string {
   return ''
 }
 
+/** Apple sends playlist descriptions as escaped HTML text; show the real characters. */
+function decodeDescription(value: string): string {
+  if (!value.includes('&')) return value
+  const doc = new DOMParser().parseFromString(value, 'text/html')
+  return doc.body.textContent ?? value
+}
+
 function hueFromName(name: string): number {
   let hash = 0
   for (let index = 0; index < name.length; index += 1) {
@@ -101,7 +108,7 @@ export function mapPlaylist(resource: AppleResource): Playlist {
     id: resource.id ?? name,
     appleId: playParamsId(attributes) ?? resource.id,
     name,
-    description: text(attributes.description),
+    description: decodeDescription(text(attributes.description)),
     badge: isLibrary ? t('Library') : 'Apple Music',
     hue: hueFromName(name),
     artworkUrl: formatArtworkUrl(attributes.artwork as AppleArtwork | undefined, ARTWORK_SIZE),
