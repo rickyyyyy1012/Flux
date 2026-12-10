@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, GripVertical, X } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
+import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
 
@@ -10,8 +11,10 @@ const player = usePlayerStore()
 const ui = useUiStore()
 
 const upcoming = computed(() => player.upcoming)
-const countLabel = computed(
-  () => `${upcoming.value.length} ${upcoming.value.length === 1 ? 'song' : 'songs'} waiting`,
+const countLabel = computed(() =>
+  t(upcoming.value.length === 1 ? '{count} song waiting' : '{count} songs waiting', {
+    count: upcoming.value.length,
+  }),
 )
 
 /** Row being dragged, the row it is over, and the row that just moved. */
@@ -77,14 +80,14 @@ async function move(index: number, delta: number): Promise<void> {
 </script>
 
 <template>
-  <aside v-if="ui.queueOpen" class="queue" aria-label="Queue">
+  <aside v-if="ui.queueOpen" class="queue" :aria-label="t('Queue')">
     <header class="queue__head">
-      <span class="queue__title">Queue</span>
+      <span class="queue__title">{{ t('Queue') }}</span>
       <span class="queue__count">{{ countLabel }}</span>
       <button
         class="queue__close"
         type="button"
-        aria-label="Close the queue"
+        :aria-label="t('Close the queue')"
         @click="ui.closeQueue()"
       >
         <X :size="14" :stroke-width="2" />
@@ -92,7 +95,7 @@ async function move(index: number, delta: number): Promise<void> {
     </header>
 
     <section class="queue__section">
-      <p class="queue__label">Now playing</p>
+      <p class="queue__label">{{ t('Now playing') }}</p>
       <div v-if="player.currentTrack" class="queue-row queue-row--now">
         <span class="queue-row__grip" aria-hidden="true">
           <EqualizerBars :playing="player.isPlaying" />
@@ -102,14 +105,14 @@ async function move(index: number, delta: number): Promise<void> {
           <span class="queue-row__artist u-clip">{{ player.currentTrack.artist }}</span>
         </span>
       </div>
-      <p v-else class="queue__hint">Nothing playing.</p>
+      <p v-else class="queue__hint">{{ t('Nothing playing.') }}</p>
     </section>
 
     <section class="queue__section queue__section--next">
-      <p class="queue__label">Next up</p>
+      <p class="queue__label">{{ t('Next up') }}</p>
 
       <p v-if="!upcoming.length" class="queue__hint">
-        Nothing queued. Play something, or use Play next on a song.
+        {{ t('Nothing queued. Play something, or use Play next on a song.') }}
       </p>
 
       <ol v-else class="queue__list">
@@ -139,7 +142,7 @@ async function move(index: number, delta: number): Promise<void> {
           <button
             class="queue-row__btn"
             type="button"
-            :aria-label="`Move ${track.title} up`"
+            :aria-label="t('Move {title} up', { title: track.title })"
             :disabled="index === 0"
             data-move="up"
             @click="move(index, -1)"
@@ -149,7 +152,7 @@ async function move(index: number, delta: number): Promise<void> {
           <button
             class="queue-row__btn"
             type="button"
-            :aria-label="`Move ${track.title} down`"
+            :aria-label="t('Move {title} down', { title: track.title })"
             :disabled="index === upcoming.length - 1"
             data-move="down"
             @click="move(index, 1)"
@@ -159,7 +162,7 @@ async function move(index: number, delta: number): Promise<void> {
           <button
             class="queue-row__btn queue-row__btn--remove"
             type="button"
-            :aria-label="`Remove ${track.title} from the queue`"
+            :aria-label="t('Remove {title} from the queue', { title: track.title })"
             @click="player.removeUpcoming(index)"
           >
             <X :size="13" :stroke-width="2.2" />
