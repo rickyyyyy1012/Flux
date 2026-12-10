@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
+import { t } from '@/i18n'
 import { requestAppInfo, type AppInfo } from '@/services/ipc'
 
 /** Short answers to the questions people ask first. */
@@ -47,40 +48,39 @@ const version = computed(() => appInfo.value?.version ?? '1')
 <template>
   <section class="help view">
     <header class="help__head">
-      <p class="eyebrow">Guide</p>
-      <h1 class="help__title">Help</h1>
-      <p class="help__sub">Short answers. Open a question to read it.</p>
+      <p class="eyebrow">{{ t('Guide') }}</p>
+      <h1 class="help__title">{{ t('Help') }}</h1>
+      <p class="help__sub">{{ t('Short answers. Open a question to read it.') }}</p>
     </header>
 
     <div class="qa-list">
       <details v-for="(item, index) in QUESTIONS" :key="item.q" class="qa">
         <summary class="qa__q">
           <span class="qa__index">{{ String(index + 1).padStart(2, '0') }}</span>
-          <span class="qa__title">{{ item.q }}</span>
+          <span class="qa__title">{{ t(item.q) }}</span>
         </summary>
-        <p class="qa__a">{{ item.a }}</p>
+        <p class="qa__a">{{ t(item.a) }}</p>
       </details>
     </div>
 
     <section class="about">
       <div class="about__row">
-        <span class="about__label">Version</span>
+        <span class="about__label">{{ t('Version') }}</span>
         <span class="about__value">Flux v{{ version }}</span>
       </div>
       <div class="about__row">
-        <span class="about__label">Report a problem</span>
+        <span class="about__label">{{ t('Report a problem') }}</span>
         <a
           class="about__link"
           href="https://github.com/rickyyyyy1012/Flux/issues"
           target="_blank"
           rel="noreferrer"
         >
-          Open the issues page
+          {{ t('Open the issues page') }}
         </a>
       </div>
       <p class="about__note">
-        Say what you did, what you expected and what happened. The Settings page shows the versions
-        to include.
+        {{ t('Say what you did, what you expected and what happened. The Settings page shows the versions to include.') }}
       </p>
     </section>
   </section>
