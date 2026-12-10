@@ -1,15 +1,30 @@
 <script setup lang="ts">
-import { Heart, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-vue-next'
+import {
+  Heart,
+  ListMusic,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import CoverArt from './CoverArt.vue'
+import QueuePanel from './QueuePanel.vue'
 import ScrubBar from './ScrubBar.vue'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
 import { formatDuration } from '@/utils/format'
 
 const player = usePlayerStore()
 const settings = useSettingsStore()
+const ui = useUiStore()
+
+const queueCount = computed(() => player.upcoming.length)
 
 const liked = computed(() =>
   player.currentTrack ? settings.isLiked(player.currentTrack) : false,
@@ -140,8 +155,20 @@ function onVolume(value: number | null): void {
       </div>
     </div>
 
-    <!-- Right 25%: like + volume -->
+    <!-- Right 25%: queue, like, volume -->
     <div class="player__right">
+      <button
+        class="queue-button"
+        :class="{ 'queue-button--on': ui.queueOpen }"
+        type="button"
+        :aria-label="`Queue, ${queueCount} ${queueCount === 1 ? 'song' : 'songs'} waiting`"
+        :aria-expanded="ui.queueOpen"
+        title="Queue"
+        @click="ui.toggleQueue()"
+      >
+        <ListMusic :size="17" :stroke-width="1.9" />
+        <span class="queue-button__count">{{ queueCount }}</span>
+      </button>
       <button
         v-if="player.currentTrack"
         class="heart"
@@ -171,6 +198,8 @@ function onVolume(value: number | null): void {
         @input="onVolume"
       />
     </div>
+
+    <QueuePanel />
   </footer>
 </template>
 
@@ -437,6 +466,40 @@ function onVolume(value: number | null): void {
   justify-content: flex-end;
   gap: 8px;
   padding-left: 16px;
+}
+
+.queue-button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  color: var(--flux-text-muted);
+  transition:
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.queue-button:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.queue-button--on {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.queue-button__count {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--flux-text-dim);
+}
+
+.queue-button:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .heart {
