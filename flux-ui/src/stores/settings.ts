@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import type { Track } from '@/types'
+import { isLocale, setLocale, type Locale } from '@/i18n'
 import { isHost } from '@/services/ipc'
 import { setLibrarySongRating } from '@/services/ratings'
 import { ACCENT_VARS, accentTokens, normalizeAccent } from '@/utils/accent'
@@ -49,6 +50,8 @@ interface PersistedSettings {
   coverSize: CoverSize
   discordPresence: boolean
   accent: string | null
+  /** The UI language, e.g. 'en' or 'de'. */
+  locale: Locale
   /** True after the welcome guide is finished or skipped; it never shows again. */
   guideFinished: boolean
   /** Liked songs, newest first. Apple has no endpoint that lists ratings, so
@@ -65,6 +68,7 @@ const DEFAULTS: PersistedSettings = {
   coverSize: 200,
   discordPresence: false,
   accent: null,
+  locale: 'en',
   guideFinished: false,
   likes: [],
 }
@@ -116,6 +120,7 @@ function readStored(): PersistedSettings {
           ? parsed.discordPresence
           : DEFAULTS.discordPresence,
       accent: normalizeAccent(parsed.accent),
+      locale: isLocale(parsed.locale) ? parsed.locale : DEFAULTS.locale,
       guideFinished:
         typeof parsed.guideFinished === 'boolean' ? parsed.guideFinished : DEFAULTS.guideFinished,
       likes: readLikes(parsed.likes),
@@ -137,6 +142,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const discordPresence = ref(stored.discordPresence)
   /** A custom accent in `#rrggbb`; null follows the theme accent. */
   const accent = ref<string | null>(stored.accent)
+  /** The UI language. The watcher below hands it to the i18n layer. */
+  const locale = ref<Locale>(stored.locale)
   /** True after the welcome guide is finished or skipped. */
   const guideFinished = ref(stored.guideFinished)
   /** Liked songs, newest first. */
@@ -183,6 +190,10 @@ export const useSettingsStore = defineStore('settings', () => {
     accent.value = null
   }
 
+  function setLanguage(next: Locale): void {
+    if (isLocale(next)) locale.value = next
+  }
+
   function apply(): void {
     const root = document.documentElement
     root.dataset.theme = theme.value
@@ -204,6 +215,7 @@ export const useSettingsStore = defineStore('settings', () => {
       coverSize: coverSize.value,
       discordPresence: discordPresence.value,
       accent: accent.value,
+      locale: locale.value,
       guideFinished: guideFinished.value,
       likes: likes.value,
     }
@@ -215,6 +227,7 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   watch([theme, reducedMotion, accent], apply, { immediate: true })
+  watch(locale, setLocale, { immediate: true })
   watch(
     [
       theme,
@@ -225,6 +238,7 @@ export const useSettingsStore = defineStore('settings', () => {
       coverSize,
       discordPresence,
       accent,
+      locale,
       guideFinished,
       likes,
     ],
@@ -241,11 +255,13 @@ export const useSettingsStore = defineStore('settings', () => {
     discordPresence,
     accent,
     activeTheme,
+    locale,
     guideFinished,
     likes,
     setTheme,
     setAccent,
     resetAccent,
+    setLanguage,
     isLiked,
     toggleLike,
   }
