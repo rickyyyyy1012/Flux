@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using Flux.Host.Services;
@@ -98,7 +99,28 @@ public sealed class IpcBridge : IDisposable
                     dotnet = Environment.Version.ToString(),
                     webview2 = WebViewVersion(),
                     os = Environment.OSVersion.VersionString,
+                    logPath = HostLog.DirectoryPath,
                 });
+                break;
+
+            case "log:error":
+                HandleUiError(message.Payload);
+                break;
+
+            case "logs:open":
+                OpenLogFolder();
+                break;
+
+            case "logs:diagnostics":
+                Send("logs:diagnostics", BuildDiagnostics());
+                break;
+
+            case "clipboard:write":
+                CopyToClipboard(message.Payload);
+                break;
+
+            case "auth:signInFailed":
+                HostLog.Warning($"Sign-in failed: {ReadString(message.Payload, "reason", 200)}");
                 break;
 
             case "discord:update":
@@ -129,8 +151,121 @@ public sealed class IpcBridge : IDisposable
         }
         catch (JsonException exception)
         {
-            HostLog.Write($"Discord payload rejected: {exception.Message}");
+            HostLog.Warning($"Discord payload rejected: {exception.Message}");
         }
+    }
+
+    /// <summary>
+    /// A UI error that the Vue error handler caught. The report holds the message,
+    /// the stack, the route and the app version. It never holds account data.
+    /// </summary>
+    private static void HandleUiError(JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } body) return;
+
+        var message = ReadString(body, "message", 400).ReplaceLineEndings(" ");
+        var stack = ReadString(body, "stack", 8000);
+        var route = ReadString(body, "route", 200);
+        var version = ReadString(body, "version", 40);
+        var kind = ReadString(body, "kind", 40);
+
+        if (string.IsNullOrWhiteSpace(message)) message = "Unknown UI error";
+        HostLog.ErrorWithDetails(
+            $"UI error ({kind}) at {route} on Flux {version}: {message}",
+            stack);
+    }
+
+    /// <summary>Opens the log folder in File Explorer.</summary>
+    private static void OpenLogFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(HostLog.DirectoryPath);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"\"{HostLog.DirectoryPath}\"",
+                UseShellExecute = true,
+            });
+            HostLog.Info("Log folder opened.");
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Could not open the log folder: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Copies the diagnostics text. The native clipboard works even when the
+    /// WebView does not have focus, which the browser clipboard API needs.
+    /// </summary>
+    private void CopyToClipboard(JsonElement? payload)
+    {
+        var text = ReadString(payload, "text", 20000);
+        if (text.Length == 0)
+        {
+            Send("clipboard:written", new { ok = false });
+            return;
+        }
+
+        try
+        {
+            System.Windows.Clipboard.SetText(text);
+            Send("clipboard:written", new { ok = true });
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Clipboard write failed: {exception.Message}");
+            Send("clipboard:written", new { ok = false });
+        }
+    }
+
+    /// <summary>Version, OS, log path and the last error and warning lines.</summary>
+    private static object BuildDiagnostics()
+    {
+        var lines = new List<string>();
+        try
+        {
+            var path = HostLog.CurrentFilePath;
+            if (File.Exists(path))
+            {
+                foreach (var line in File.ReadLines(path))
+                {
+                    if (line.Contains("[error]", StringComparison.OrdinalIgnoreCase)
+                        || line.Contains("[warning]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        lines.Add(line);
+                    }
+                }
+
+                if (lines.Count > 20) lines = lines.GetRange(lines.Count - 20, 20);
+            }
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Diagnostics read failed: {exception.Message}");
+        }
+
+        return new
+        {
+            version = AppVersion,
+            os = Environment.OSVersion.VersionString,
+            logPath = HostLog.DirectoryPath,
+            logFile = HostLog.CurrentFilePath,
+            lines,
+        };
+    }
+
+    private static string ReadString(JsonElement? payload, string name, int maxLength)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } body) return string.Empty;
+        if (!body.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return string.Empty;
+        }
+
+        var text = value.GetString() ?? string.Empty;
+        return text.Length > maxLength ? text[..maxLength] : text;
     }
 
     private static bool ReadEnabled(JsonElement? payload)
@@ -178,12 +313,12 @@ public sealed class IpcBridge : IDisposable
         try
         {
             var snapshot = _sessions.Save(token, storefront);
-            HostLog.Write($"Session saved (token length {token.Length}, storefront {storefront ?? "none"})");
+            HostLog.Info($"Sign-in succeeded, session saved (storefront {storefront ?? "none"})");
             Send("session:saved", new { ok = true, savedAt = snapshot.SavedAt });
         }
         catch (IOException exception)
         {
-            HostLog.Write($"Session write failed: {exception.Message}");
+            HostLog.Error("Session write failed.", exception);
             Send("session:saved", new { ok = false, savedAt = (string?)null });
         }
     }
@@ -215,7 +350,7 @@ public sealed class IpcBridge : IDisposable
         }
         catch (Exception exception)
         {
-            HostLog.Write($"Developer token error: {exception.Message}");
+            HostLog.Error("Developer token error.", exception);
             Send("developerToken", new
             {
                 token = (string?)null,
@@ -237,7 +372,7 @@ public sealed class IpcBridge : IDisposable
         }
         catch (Exception exception)
         {
-            HostLog.Write($"Cookie clear failed: {exception.Message}");
+            HostLog.Warning($"Cookie clear failed: {exception.Message}");
         }
     }
 

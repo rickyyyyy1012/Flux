@@ -134,7 +134,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            HostLog.Write($"WebView2 start failed: {exception}");
+            HostLog.Error("WebView2 start failed.", exception);
             MessageBox.Show(
                 this,
                 $"Flux could not start the WebView2 runtime.\n\n{exception.Message}",
@@ -185,7 +185,7 @@ public partial class MainWindow : Window
             _bridge?.NotifyReady();
         };
         core.ProcessFailed += (_, args) =>
-            HostLog.Write($"WebView2 process failed: {args.ProcessFailedKind}");
+            HostLog.Warning($"WebView2 process failed: {args.ProcessFailedKind}");
 
         // Apple's scraped token is bound to an apple.com origin; answer the API from
         // this host so the page origin no longer matters.
