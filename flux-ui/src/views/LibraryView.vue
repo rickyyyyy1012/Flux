@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -27,26 +28,26 @@ async function play(playlist: Playlist): Promise<void> {
 <template>
   <section class="library view">
     <header class="library__head">
-      <p class="eyebrow">Collection</p>
-      <h1 class="library__title">Library</h1>
+      <p class="eyebrow">{{ t('Collection') }}</p>
+      <h1 class="library__title">{{ t('Library') }}</h1>
       <p class="library__sub">
         {{
           auth.isSignedIn
-            ? `${library.playlists.length} playlists from Apple Music`
-            : 'Sign in to load your Apple Music playlists'
+            ? t('{count} playlists from Apple Music', { count: library.playlists.length })
+            : t('Sign in to load your Apple Music playlists')
         }}
       </p>
     </header>
 
     <div class="library__toolbar">
-      <span class="chip chip--active">Playlists</span>
-      <span class="chip">Albums</span>
-      <span class="chip">Artists</span>
-      <span class="chip">Songs</span>
+      <span class="chip chip--active">{{ t('Playlists') }}</span>
+      <span class="chip">{{ t('Albums') }}</span>
+      <span class="chip">{{ t('Artists') }}</span>
+      <span class="chip">{{ t('Songs') }}</span>
     </div>
 
     <p v-if="library.loading && !library.playlists.length" class="library__status">
-      Loading your library…
+      {{ t('Loading your library…') }}
     </p>
 
     <p v-else-if="library.error" class="library__status library__status--error">
@@ -55,14 +56,14 @@ async function play(playlist: Playlist): Promise<void> {
 
     <EmptyState
       v-else-if="!library.playlists.length"
-      :title="auth.isSignedIn ? 'Your library could not load' : 'No playlists yet'"
+      :title="auth.isSignedIn ? t('Your library could not load') : t('No playlists yet')"
       :description="
         library.error ??
         (auth.isSignedIn
-          ? 'Create a playlist in Apple Music, then reopen Flux.'
-          : 'Your Apple Music playlists appear here after you sign in.')
+          ? t('Create a playlist in Apple Music, then reopen Flux.')
+          : t('Your Apple Music playlists appear here after you sign in.'))
       "
-      :action-label="auth.isSignedIn ? null : 'Sign in to Apple Music'"
+      :action-label="auth.isSignedIn ? null : t('Sign in to Apple Music')"
       @sign-in="auth.signIn()"
     />
 

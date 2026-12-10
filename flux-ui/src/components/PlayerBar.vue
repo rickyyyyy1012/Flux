@@ -1,29 +1,41 @@
 <script setup lang="ts">
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-vue-next'
+import {
+  Heart,
+  ListMusic,
+  MicVocal,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import CoverArt from './CoverArt.vue'
+import ExplicitBadge from './ExplicitBadge.vue'
+import LyricsPanel from './LyricsPanel.vue'
+import PlayerProgress from './PlayerProgress.vue'
+import QueuePanel from './QueuePanel.vue'
 import ScrubBar from './ScrubBar.vue'
+import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
-import { formatDuration } from '@/utils/format'
+import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
 
 const player = usePlayerStore()
+const settings = useSettingsStore()
+const ui = useUiStore()
 
-const seekMax = computed(() => Math.max(1000, player.durationMs))
-const seekValue = computed(() => Math.min(player.positionMs, seekMax.value))
+const queueCount = computed(() => player.upcoming.length)
+
+const liked = computed(() =>
+  player.currentTrack ? settings.isLiked(player.currentTrack) : false,
+)
+const likeLabel = computed(() => t(liked.value ? 'Remove like' : 'Like song'))
+
 const volumePercent = computed(() => Math.round(player.volume * 100))
-
-function onScrub(value: number | null): void {
-  if (value === null || !player.hasQueue) return
-  player.isScrubbing = true
-  player.positionMs = value
-}
-
-function commitScrub(value: number | null): void {
-  if (value === null || !player.hasQueue) return
-  player.seekTo(value)
-  player.isScrubbing = false
-}
 
 function onVolume(value: number | null): void {
   if (value === null) return
@@ -33,6 +45,46 @@ function onVolume(value: number | null): void {
 
 <template>
   <footer class="player">
+    <!-- Playback errors float above the bar, so they never change its height. -->
+    <Transition name="notice">
+      <div
+        v-if="player.error || player.restricted"
+        class="notice"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="notice__copy">
+          <p class="notice__title">
+            {{ player.restricted ? t('Explicit song') : t('Could not play this track') }}
+          </p>
+          <p v-if="player.restricted" class="notice__detail notice__detail--wrap">
+            {{
+              t(
+                'Explicit songs are blocked for this account. Allow them at music.apple.com → Settings → Parental Controls → Content Restrictions → Music → Explicit.',
+              )
+            }}
+          </p>
+          <p v-else class="notice__detail">{{ player.error }}</p>
+          <button
+            v-if="player.restricted?.clean"
+            class="notice__action"
+            type="button"
+            @click="player.playCleanVersion()"
+          >
+            {{ t('Play the clean version instead') }}
+          </button>
+        </div>
+        <button
+          class="notice__close"
+          type="button"
+          :aria-label="t('Dismiss playback error')"
+          @click="player.dismissError()"
+        >
+          <X :size="13" :stroke-width="2" />
+        </button>
+      </div>
+    </Transition>
+
     <!-- Left 25%: now playing -->
     <div class="player__now">
       <template v-if="player.currentTrack">
@@ -47,15 +99,18 @@ function onVolume(value: number | null): void {
           </div>
         </Transition>
         <div class="player__meta">
-          <p class="player__title u-clip">{{ player.currentTrack.title }}</p>
+          <p class="player__title">
+            <span class="player__name u-clip">{{ player.currentTrack.title }}</span>
+            <ExplicitBadge v-if="player.currentTrack.explicit" />
+          </p>
           <p class="player__artist u-clip">{{ player.currentTrack.artist }}</p>
         </div>
       </template>
       <div v-else class="player__idle">
         <span class="player__art player__art--empty" aria-hidden="true" />
         <div class="player__meta">
-          <p class="player__title player__title--dim">Nothing playing</p>
-          <p class="player__artist">Pick a playlist to start</p>
+          <p class="player__title player__title--dim">{{ t('Nothing playing') }}</p>
+          <p class="player__artist">{{ t('Pick a playlist to start') }}</p>
         </div>
       </div>
     </div>
@@ -66,7 +121,7 @@ function onVolume(value: number | null): void {
         <button
           class="transport__skip"
           type="button"
-          aria-label="Previous track"
+          :aria-label="t('Previous track')"
           :disabled="!player.hasQueue"
           @click="player.previous()"
         >
@@ -76,7 +131,7 @@ function onVolume(value: number | null): void {
         <button
           class="transport__play"
           type="button"
-          :aria-label="player.isPlaying ? 'Pause' : 'Play'"
+          :aria-label="player.isPlaying ? t('Pause') : t('Play')"
           :disabled="!player.hasQueue"
           @click="player.toggle()"
         >
@@ -87,7 +142,7 @@ function onVolume(value: number | null): void {
         <button
           class="transport__skip"
           type="button"
-          aria-label="Next track"
+          :aria-label="t('Next track')"
           :disabled="!player.hasQueue"
           @click="player.next()"
         >
@@ -95,27 +150,51 @@ function onVolume(value: number | null): void {
         </button>
       </div>
 
-      <div class="scrub">
-        <span class="scrub__time">{{ formatDuration(player.positionMs) }}</span>
-        <ScrubBar
-          class="scrub__slider"
-          :model-value="seekValue"
-          :max="seekMax"
-          label="Track progress"
-          :disabled="!player.hasQueue"
-          @input="onScrub"
-          @change="commitScrub"
-        />
-        <span class="scrub__time scrub__time--right">{{ formatDuration(player.durationMs) }}</span>
-      </div>
+      <PlayerProgress />
     </div>
 
-    <!-- Right 25%: volume -->
+    <!-- Right 25%: lyrics, queue, like, volume -->
     <div class="player__right">
+      <button
+        class="lyrics-button"
+        :class="{ 'lyrics-button--on': ui.lyricsOpen }"
+        type="button"
+        :aria-label="t('Lyrics')"
+        :aria-expanded="ui.lyricsOpen"
+        :aria-pressed="ui.lyricsOpen"
+        :title="t('Lyrics')"
+        @click="ui.toggleLyrics()"
+      >
+        <MicVocal :size="17" :stroke-width="1.9" />
+      </button>
+      <button
+        class="queue-button"
+        :class="{ 'queue-button--on': ui.queueOpen }"
+        type="button"
+        :aria-label="t('Queue, {count} songs waiting', { count: queueCount })"
+        :aria-expanded="ui.queueOpen"
+        :title="t('Queue')"
+        @click="ui.toggleQueue()"
+      >
+        <ListMusic :size="17" :stroke-width="1.9" />
+        <span class="queue-button__count">{{ queueCount }}</span>
+      </button>
+      <button
+        v-if="player.currentTrack"
+        class="heart"
+        :class="{ 'heart--on': liked }"
+        type="button"
+        :aria-label="likeLabel"
+        :aria-pressed="liked"
+        :title="likeLabel"
+        @click="settings.toggleLike(player.currentTrack)"
+      >
+        <Heart :size="17" :stroke-width="1.9" :fill="liked ? 'currentColor' : 'none'" />
+      </button>
       <button
         class="volume__button"
         type="button"
-        :aria-label="player.isMuted ? 'Unmute' : 'Mute'"
+        :aria-label="player.isMuted ? t('Unmute') : t('Mute')"
         @click="player.toggleMute()"
       >
         <VolumeX v-if="player.isMuted" :size="17" :stroke-width="1.9" />
@@ -125,10 +204,13 @@ function onVolume(value: number | null): void {
         class="volume__slider"
         :model-value="volumePercent"
         :max="100"
-        label="Volume"
+        :label="t('Volume')"
         @input="onVolume"
       />
     </div>
+
+    <QueuePanel />
+    <LyricsPanel />
   </footer>
 </template>
 
@@ -145,15 +227,106 @@ function onVolume(value: number | null): void {
   border-top: 1px solid var(--flux-hairline);
   backdrop-filter: blur(30px) saturate(140%);
   z-index: 20;
+  position: relative;
   transition: background-color 0.35s ease;
+}
+
+/* Playback error notice */
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline-strong);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.95);
+  transform: translateX(-50%);
+}
+
+.notice__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.notice__title {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--flux-text);
+}
+
+.notice__detail {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--flux-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice__detail--wrap {
+  white-space: normal;
+  overflow: visible;
+}
+
+.notice__action {
+  margin-top: 4px;
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--flux-accent);
+  text-align: left;
+}
+
+.notice__action:hover {
+  text-decoration: underline;
+}
+
+.notice__close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 7px;
+  color: var(--flux-text-dim);
+  transition:
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
+}
+
+.notice__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--flux-text);
+}
+
+.notice-enter-active,
+.notice-leave-active {
+  transition:
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
+}
+
+.notice-enter-from,
+.notice-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 6px);
 }
 
 /* Artwork changes crossfade instead of popping. */
 .art-enter-active,
 .art-leave-active {
   transition:
-    opacity 0.22s ease,
-    transform 0.26s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .art-enter-from {
@@ -204,9 +377,16 @@ function onVolume(value: number | null): void {
 }
 
 .player__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+.player__name {
+  min-width: 0;
 }
 
 .player__title--dim {
@@ -244,9 +424,9 @@ function onVolume(value: number | null): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    transform 0.16s var(--flux-ease),
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    transform var(--motion-quick) var(--flux-ease),
+    background var(--motion-quick) ease;
 }
 
 .transport__skip:hover:not(:disabled) {
@@ -267,9 +447,9 @@ function onVolume(value: number | null): void {
   color: #0a0b10;
   background: var(--flux-text);
   transition:
-    transform 0.2s var(--flux-ease),
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    transform var(--motion-base) var(--flux-ease),
+    box-shadow var(--motion-base) ease,
+    background var(--motion-base) ease;
 }
 
 .transport__play:hover:not(:disabled) {
@@ -291,30 +471,6 @@ function onVolume(value: number | null): void {
   cursor: not-allowed;
 }
 
-.scrub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-}
-
-.scrub__time {
-  width: 36px;
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--flux-text-dim);
-  letter-spacing: 0.01em;
-}
-
-.scrub__time--right {
-  text-align: right;
-}
-
-.scrub__slider {
-  flex: 1;
-  min-width: 0;
-}
-
 /* Right */
 .player__right {
   display: flex;
@@ -322,6 +478,68 @@ function onVolume(value: number | null): void {
   justify-content: flex-end;
   gap: 8px;
   padding-left: 16px;
+}
+
+.queue-button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  color: var(--flux-text-muted);
+  transition:
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
+}
+
+.queue-button:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.queue-button--on {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.queue-button__count {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--flux-text-dim);
+}
+
+.queue-button:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
+}
+
+.heart {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--flux-text-muted);
+  transition:
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    transform var(--motion-quick) var(--flux-ease);
+}
+
+.heart:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.06);
+  transform: scale(1.06);
+}
+
+.heart--on {
+  color: var(--flux-accent);
+}
+
+.heart:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .volume__button {
@@ -332,13 +550,40 @@ function onVolume(value: number | null): void {
   border-radius: 50%;
   color: var(--flux-text-muted);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .volume__button:hover {
   color: var(--flux-text);
   background: rgba(255, 255, 255, 0.06);
+}
+
+.lyrics-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--flux-text-muted);
+  transition:
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
+}
+
+.lyrics-button:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.lyrics-button--on {
+  color: var(--flux-accent);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lyrics-button:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .volume__slider {

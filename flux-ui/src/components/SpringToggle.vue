@@ -38,9 +38,9 @@ function toggle(): void {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid var(--border-hairline-strong);
   transition:
-    background 0.28s ease,
-    border-color 0.28s ease,
-    box-shadow 0.34s ease;
+    background var(--motion-base) var(--flux-ease),
+    border-color var(--motion-base) var(--flux-ease),
+    box-shadow var(--motion-base) var(--flux-ease);
 }
 
 .toggle:hover:not(:disabled) {
@@ -70,7 +70,7 @@ function toggle(): void {
   background: #fff;
   transform: translateY(-50%);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  transition: transform 0.44s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform var(--motion-base) var(--flux-ease);
 }
 
 .toggle--on .toggle__thumb {
@@ -80,9 +80,5 @@ function toggle(): void {
 .toggle:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.toggle:active:not(:disabled) .toggle__thumb {
-  width: 21px;
 }
 </style>

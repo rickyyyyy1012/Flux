@@ -21,28 +21,32 @@ withDefaults(defineProps<{ playing?: boolean }>(), { playing: false })
   vertical-align: middle;
 }
 
+/* Transform only: animating height forced a layout on every frame. */
 .eq__bar {
   width: 2.5px;
+  height: 13px;
   border-radius: 999px;
   background: var(--accent);
   box-shadow: 0 0 6px var(--accent-glow);
-  height: 4px;
+  transform-origin: bottom;
+  transform: scaleY(var(--eq-min, 0.3));
   animation: eq-bounce 0.9s ease-in-out infinite;
   animation-play-state: paused;
 }
 
 .eq__bar:nth-child(1) {
+  --eq-min: 0.23;
   animation-delay: -0.6s;
 }
 
 .eq__bar:nth-child(2) {
-  animation-delay: -0.2s;
-  height: 11px;
+  --eq-min: 0.85;
+  animation-delay: -var(--motion-base);
 }
 
 .eq__bar:nth-child(3) {
+  --eq-min: 0.54;
   animation-delay: -0.45s;
-  height: 7px;
 }
 
 .eq--playing .eq__bar {
@@ -52,11 +56,11 @@ withDefaults(defineProps<{ playing?: boolean }>(), { playing: false })
 @keyframes eq-bounce {
   0%,
   100% {
-    height: 3px;
+    transform: scaleY(var(--eq-min, 0.3));
     opacity: 0.75;
   }
   50% {
-    height: 13px;
+    transform: scaleY(1);
     opacity: 1;
   }
 }

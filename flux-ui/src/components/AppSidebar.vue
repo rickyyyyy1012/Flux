@@ -1,20 +1,101 @@
 <script setup lang="ts">
-import { AudioLines, Home, Library, LogOut, Search, Settings2 } from 'lucide-vue-next'
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import {
+  AudioLines,
+  ChartColumn,
+  CircleHelp,
+  EllipsisVertical,
+  Heart,
+  Home,
+  Library,
+  LogOut,
+  Plus,
+  Search,
+  Settings2,
+} from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import FluxMark from './FluxMark.vue'
+import InlineNameInput from './InlineNameInput.vue'
+import PlaylistMenu from './PlaylistMenu.vue'
+import type { Playlist } from '@/types'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
+import { useUiStore } from '@/stores/ui'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 const library = useLibraryStore()
+const ui = useUiStore()
+
+/** The new-playlist field, the inline rename and the open menu. */
+const creating = ref(false)
+const renamingId = ref<string | null>(null)
+const menu = ref<{ playlist: Playlist; x: number; y: number } | null>(null)
+const menuTrigger = ref<HTMLElement | null>(null)
+
+function createPlaylist(name: string): void {
+  creating.value = false
+  const playlist = library.createPlaylist(name)
+  ui.showToast(t('Created “{name}”', { name: playlist.name }))
+  void router.push(`/playlist/${playlist.id}`)
+}
+
+function closeMenu(restoreFocus = false): void {
+  if (!menu.value) return
+  const trigger = menuTrigger.value
+  menu.value = null
+  if (restoreFocus && trigger?.isConnected) {
+    requestAnimationFrame(() => trigger.focus())
+  }
+}
+
+function toggleMenu(event: MouseEvent, playlist: Playlist): void {
+  if (menu.value?.playlist.id === playlist.id) {
+    closeMenu(true)
+    return
+  }
+  const trigger = event.currentTarget as HTMLElement
+  const rect = trigger.getBoundingClientRect()
+  menuTrigger.value = trigger
+  menu.value = { playlist, x: rect.right - 196, y: rect.bottom + 4 }
+}
+
+function startRename(playlist: Playlist): void {
+  closeMenu(false)
+  renamingId.value = playlist.id
+}
+
+function renameMenuPlaylist(): void {
+  if (menu.value) startRename(menu.value.playlist)
+}
+
+function deleteMenuPlaylist(): void {
+  if (menu.value) deletePlaylist(menu.value.playlist)
+}
+
+function finishRename(playlist: Playlist, name: string): void {
+  renamingId.value = null
+  if (!library.renamePlaylist(playlist.id, name)) return
+  ui.showToast(t('Renamed to “{name}”', { name: name.trim() }))
+}
+
+function deletePlaylist(playlist: Playlist): void {
+  closeMenu(false)
+  const wasActive = activePlaylistId.value === playlist.id
+  library.deletePlaylist(playlist.id)
+  ui.showToast(t('Deleted “{name}”', { name: playlist.name }))
+  if (wasActive) void router.push('/')
+}
 
 const navItems = [
   { label: 'Home', to: '/', icon: Home },
   { label: 'Search', to: '/search', icon: Search },
   { label: 'Library', to: '/library', icon: Library },
+  { label: 'Liked Songs', to: '/liked', icon: Heart },
+  { label: 'Your listening', to: '/listening', icon: ChartColumn },
 ]
 
 const activePlaylistId = computed(() =>
@@ -35,7 +116,7 @@ function isActive(path: string): boolean {
       <span class="sidebar__name">Flux</span>
     </div>
 
-    <nav class="sidebar__nav" aria-label="Primary">
+    <nav class="sidebar__nav" :aria-label="t('Primary')">
       <RouterLink
         v-for="item in navItems"
         :key="item.to"
@@ -44,29 +125,68 @@ function isActive(path: string): boolean {
         :class="{ 'nav-item--active': isActive(item.to) }"
       >
         <component :is="item.icon" :size="17" :stroke-width="1.9" />
-        <span>{{ item.label }}</span>
+        <span>{{ t(item.label) }}</span>
       </RouterLink>
     </nav>
 
     <div class="sidebar__section">
-      <p class="eyebrow sidebar__heading">Playlists</p>
+      <p class="eyebrow sidebar__heading">{{ t('Playlists') }}</p>
 
-      <p v-if="library.loading && !library.playlists.length" class="sidebar__hint">Loading…</p>
+      <InlineNameInput
+        v-if="creating"
+        :label="t('New playlist name')"
+        :placeholder="t('Playlist name')"
+        compact
+        @save="createPlaylist"
+        @cancel="creating = false"
+      />
+      <button v-else class="sidebar__new" type="button" @click="creating = true">
+        <Plus :size="12" :stroke-width="2.4" />
+        <span>{{ t('New playlist') }}</span>
+      </button>
+
+      <p v-if="library.loading && !library.playlists.length" class="sidebar__hint">
+        {{ t('Loading…') }}
+      </p>
       <p v-else-if="!library.playlists.length" class="sidebar__hint">
-        {{ auth.isSignedIn ? 'No playlists yet' : 'Sign in to see playlists' }}
+        {{ t(auth.isSignedIn ? 'No playlists yet' : 'Sign in to see playlists') }}
       </p>
 
       <div v-else class="sidebar__playlists">
-        <RouterLink
-          v-for="playlist in library.playlists"
-          :key="playlist.id"
-          :to="`/playlist/${playlist.id}`"
-          class="playlist-link"
-          :class="{ 'playlist-link--active': activePlaylistId === playlist.id }"
-        >
-          <span class="playlist-link__dot" :style="{ background: `hsl(${playlist.hue} 72% 52%)` }" />
-          <span class="u-clip">{{ playlist.name }}</span>
-        </RouterLink>
+        <div v-for="playlist in library.playlists" :key="playlist.id" class="playlist-row">
+          <InlineNameInput
+            v-if="renamingId === playlist.id"
+            :value="playlist.name"
+            :label="t('Playlist name')"
+            compact
+            @save="(name) => finishRename(playlist, name)"
+            @cancel="renamingId = null"
+          />
+          <template v-else>
+            <RouterLink
+              :to="`/playlist/${playlist.id}`"
+              class="playlist-link"
+              :class="{ 'playlist-link--active': activePlaylistId === playlist.id }"
+            >
+              <span
+                class="playlist-link__dot"
+                :style="{ background: `hsl(${playlist.hue} 72% 52%)` }"
+              />
+              <span class="u-clip">{{ playlist.name }}</span>
+            </RouterLink>
+            <button
+              class="playlist-row__more"
+              type="button"
+              :aria-label="t('More for {name}', { name: playlist.name })"
+              :title="t('More')"
+              aria-haspopup="menu"
+              :aria-expanded="menu?.playlist.id === playlist.id"
+              @click.stop="toggleMenu($event, playlist)"
+            >
+              <EllipsisVertical :size="13" :stroke-width="2" />
+            </button>
+          </template>
+        </div>
       </div>
     </div>
 
@@ -79,20 +199,26 @@ function isActive(path: string): boolean {
           @click="auth.signIn()"
         >
           <AudioLines :size="15" :stroke-width="2" />
-          <span>{{ auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music' }}</span>
+          <span>
+            {{ t(auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music') }}
+          </span>
         </button>
         <p v-if="auth.error" class="sidebar__error">{{ auth.error }}</p>
       </template>
 
       <div v-else class="profile">
-        <span class="profile__avatar">{{ auth.initials }}</span>
         <div class="profile__meta">
-          <p class="profile__name u-clip">{{ auth.displayName }}</p>
+          <p class="profile__name u-clip">{{ t('Signed in') }}</p>
           <p class="profile__status u-clip">
-            {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : 'Connected' }}
+            {{ auth.storefront ? `${t('Apple Account')} · ${auth.storefront.toUpperCase()}` : t('Apple Account') }}
           </p>
         </div>
-        <button class="profile__action" type="button" aria-label="Sign out" @click="auth.signOut()">
+        <button
+          class="profile__action"
+          type="button"
+          :aria-label="t('Sign out')"
+          @click="auth.signOut()"
+        >
           <LogOut :size="15" :stroke-width="1.9" />
         </button>
       </div>
@@ -104,11 +230,29 @@ function isActive(path: string): boolean {
           :class="{ 'settings-link--active': route.name === 'settings' }"
         >
           <Settings2 :size="15" :stroke-width="1.8" />
-          <span>Settings</span>
+          <span>{{ t('Settings') }}</span>
+        </RouterLink>
+        <RouterLink
+          to="/help"
+          class="settings-link"
+          :class="{ 'settings-link--active': route.name === 'help' }"
+        >
+          <CircleHelp :size="15" :stroke-width="1.8" />
+          <span>{{ t('Help') }}</span>
         </RouterLink>
       </div>
     </div>
   </aside>
+
+  <PlaylistMenu
+    :playlist="menu?.playlist ?? null"
+    :x="menu?.x ?? 0"
+    :y="menu?.y ?? 0"
+    :trigger="menuTrigger"
+    @rename="renameMenuPlaylist"
+    @delete="deleteMenuPlaylist"
+    @close="closeMenu"
+  />
 </template>
 
 <style scoped>
@@ -170,8 +314,8 @@ function isActive(path: string): boolean {
   font-weight: 500;
   color: var(--flux-text-muted);
   transition:
-    background 0.18s ease,
-    color 0.18s ease;
+    background var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .nav-item:hover {
@@ -184,7 +328,7 @@ function isActive(path: string): boolean {
   color: var(--flux-text);
 }
 
-.nav-item--active::before {
+.nav-item::before {
   content: '';
   position: absolute;
   left: -12px;
@@ -194,7 +338,17 @@ function isActive(path: string): boolean {
   border-radius: 0 2px 2px 0;
   background: var(--flux-accent);
   box-shadow: 0 0 10px var(--flux-accent);
-  transform: translateY(-50%);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.35);
+  transform-origin: center left;
+  transition:
+    opacity var(--motion-base) var(--flux-ease),
+    transform var(--motion-base) var(--flux-ease);
+}
+
+.nav-item--active::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
 }
 
 .sidebar__section {
@@ -216,6 +370,35 @@ function isActive(path: string): boolean {
   color: var(--flux-text-dim);
 }
 
+.sidebar__new {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--flux-text-dim);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--flux-hairline);
+  transition:
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
+}
+
+.sidebar__new:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--border-hairline-strong);
+}
+
+.sidebar__new:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
+}
+
 .sidebar__playlists {
   display: flex;
   flex-direction: column;
@@ -226,17 +409,55 @@ function isActive(path: string): boolean {
   mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
 }
 
+.playlist-row {
+  position: relative;
+}
+
+.playlist-row__more {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--flux-text-dim);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity var(--motion-quick) ease,
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
+}
+
+.playlist-row:hover .playlist-row__more,
+.playlist-row:focus-within .playlist-row__more {
+  opacity: 1;
+}
+
+.playlist-row__more:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.playlist-row__more:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
+}
+
 .playlist-link {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 10px;
+  padding: 7px 26px 7px 10px;
   border-radius: 7px;
   font-size: 12.5px;
   color: var(--flux-text-muted);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .playlist-link:hover {
@@ -286,14 +507,20 @@ function isActive(path: string): boolean {
   background: linear-gradient(150deg, #ff4d63, #d3122c);
   box-shadow: 0 10px 22px -14px rgba(250, 45, 72, 0.9);
   transition:
-    transform 0.18s var(--flux-ease),
-    filter 0.18s ease,
-    opacity 0.18s ease;
+    transform var(--motion-base) var(--flux-ease),
+    filter var(--motion-base) ease,
+    opacity var(--motion-base) ease;
 }
 
 .sidebar__signin:hover:not(:disabled) {
   filter: brightness(1.07);
   transform: translateY(-1px);
+}
+
+/* The button is filled with the accent colour, so the ring uses the text colour. */
+.sidebar__signin:focus-visible {
+  outline: 2px solid var(--flux-text);
+  outline-offset: 2px;
 }
 
 .sidebar__signin:disabled {
@@ -304,25 +531,12 @@ function isActive(path: string): boolean {
 .profile {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 8px;
-  border-radius: 10px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--flux-hairline);
-}
-
-.profile__avatar {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #0a0b10;
-  background: linear-gradient(150deg, #f7f8fa, #b9bfcc);
 }
 
 .profile__meta {
@@ -330,31 +544,43 @@ function isActive(path: string): boolean {
   flex: 1;
 }
 
+.profile__name,
+.profile__status {
+  margin: 0;
+  line-height: 1.2;
+}
+
 .profile__name {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 .profile__status {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--flux-text-dim);
 }
 
 .profile__action {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .profile__action:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--flux-text);
+}
+
+.profile__action:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .settings-link {
@@ -367,8 +593,8 @@ function isActive(path: string): boolean {
   font-size: 11.5px;
   color: var(--flux-text-dim);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .settings-link:hover {

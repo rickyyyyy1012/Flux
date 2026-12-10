@@ -2,6 +2,7 @@
 import { Play } from 'lucide-vue-next'
 
 import CoverArt from './CoverArt.vue'
+import { t } from '@/i18n'
 
 interface CardItem {
   id: string
@@ -17,7 +18,12 @@ const emit = defineEmits<{ play: []; open: [] }>()
 
 <template>
   <article class="card" :style="{ '--card-hue': props.item.hue, '--i': props.index }">
-    <button class="card__art" type="button" :aria-label="`Open ${item.name}`" @click="emit('open')">
+    <button
+      class="card__art"
+      type="button"
+      :aria-label="t('Open {name}', { name: item.name })"
+      @click="emit('open')"
+    >
       <CoverArt :title="item.name" :hue="item.hue" :artwork-url="item.artworkUrl" :radius="12" />
       <span class="card__play" role="presentation" @click.stop="emit('play')">
         <Play :size="17" fill="currentColor" :stroke-width="0" />
@@ -38,14 +44,14 @@ const emit = defineEmits<{ play: []; open: [] }>()
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  animation: card-in 0.42s var(--flux-ease) both;
-  animation-delay: min(calc(var(--i, 0) * 35ms), 280ms);
+  animation: card-in var(--motion-base) var(--flux-ease) both;
+  animation-delay: min(calc(var(--i, 0) * 20ms), 100ms);
 }
 
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -59,8 +65,8 @@ const emit = defineEmits<{ play: []; open: [] }>()
   width: 100%;
   border-radius: 12px;
   transition:
-    transform 0.42s var(--flux-ease),
-    box-shadow 0.42s var(--flux-ease);
+    transform var(--motion-slow) var(--flux-ease),
+    box-shadow var(--motion-slow) var(--flux-ease);
   will-change: transform;
 }
 
@@ -87,8 +93,8 @@ const emit = defineEmits<{ play: []; open: [] }>()
   opacity: 0;
   transform: translateY(8px) scale(0.9);
   transition:
-    opacity 0.24s var(--flux-ease),
-    transform 0.3s var(--flux-ease);
+    opacity var(--motion-base) var(--flux-ease),
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .card:hover .card__play,
@@ -100,7 +106,7 @@ const emit = defineEmits<{ play: []; open: [] }>()
 .card__play:hover {
   transform: scale(1.07);
   background: var(--flux-accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .card__play:active {

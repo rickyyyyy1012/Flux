@@ -108,14 +108,14 @@ function nudge(ratio: number): void {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
-  transition: height 0.15s ease;
+  transition: height var(--motion-quick) ease;
 }
 
 .bar__fill {
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
-  transition: background 0.15s ease;
+  transition: background var(--motion-quick) ease;
 }
 
 .bar__thumb {
@@ -129,7 +129,7 @@ function nudge(ratio: number): void {
   transform: translate(-50%, -50%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) ease;
   will-change: left;
 }
 
@@ -137,6 +137,12 @@ function nudge(ratio: number): void {
 .bar:focus-visible .bar__thumb,
 .bar--dragging .bar__thumb {
   opacity: 1;
+}
+
+.bar:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 4px;
+  border-radius: 999px;
 }
 
 .bar:hover .bar__fill,

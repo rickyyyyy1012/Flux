@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { LogIn, Music4 } from 'lucide-vue-next'
 
+import { t } from '@/i18n'
+
 withDefaults(
   defineProps<{
     title: string
     description: string
     actionLabel?: string | null
   }>(),
-  { actionLabel: 'Sign in to Apple Music' },
+  { actionLabel: t('Sign in to Apple Music') },
 )
 
 const emit = defineEmits<{ signIn: [] }>()
@@ -29,6 +31,7 @@ const emit = defineEmits<{ signIn: [] }>()
 
 <style scoped>
 .empty {
+  animation: empty-in var(--motion-base) var(--flux-ease) both;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -77,12 +80,24 @@ const emit = defineEmits<{ signIn: [] }>()
   color: #0a0b10;
   background: var(--flux-text);
   transition:
-    transform 0.18s var(--flux-ease),
-    background 0.18s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) var(--flux-ease);
+}
+
+@keyframes empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .empty__action:hover {
   background: #fff;
   transform: translateY(-1px);
+}
+
+.empty__action:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 3px;
 }
 </style>

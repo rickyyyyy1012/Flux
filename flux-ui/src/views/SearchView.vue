@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Search, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
+import ExplicitBadge from '@/components/ExplicitBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -18,9 +20,14 @@ const library = useLibraryStore()
 const player = usePlayerStore()
 const settings = useSettingsStore()
 const router = useRouter()
+const route = useRoute()
 
-const query = ref('')
+// The Ctrl+K box opens this page with ?q= for an artist or an album.
+const initialQuery = typeof route.query.q === 'string' ? route.query.q : ''
+const query = ref(initialQuery)
 let debounce: number | undefined
+
+if (initialQuery.trim()) void library.search(initialQuery)
 
 const trimmed = computed(() => query.value.trim())
 const hasResults = computed(
@@ -62,20 +69,26 @@ function playTrack(track: Track): void {
 <template>
   <section class="search view">
     <header class="search__head">
-      <p class="eyebrow">Search</p>
-      <h1 class="search__title">Find your next listen</h1>
+      <p class="eyebrow">{{ t('Search') }}</p>
+      <h1 class="search__title">{{ t('Find your next listen') }}</h1>
 
       <label class="field">
         <Search :size="17" :stroke-width="1.9" class="field__icon" />
         <input
           v-model="query"
           type="search"
-          placeholder="Songs, playlists"
+          :placeholder="t('Songs, playlists')"
           autocomplete="off"
           spellcheck="false"
-          aria-label="Search Apple Music"
+          :aria-label="t('Search Apple Music')"
         />
-        <button v-if="query" class="field__clear" type="button" aria-label="Clear search" @click="clear">
+        <button
+          v-if="query"
+          class="field__clear"
+          type="button"
+          :aria-label="t('Clear search')"
+          @click="clear"
+        >
           <X :size="14" :stroke-width="2" />
         </button>
       </label>
@@ -83,7 +96,7 @@ function playTrack(track: Track): void {
 
     <template v-if="!trimmed">
       <div v-if="browse.length" class="section">
-        <h2 class="row__head">Browse your library</h2>
+        <h2 class="row__head">{{ t('Browse your library') }}</h2>
         <div class="grid">
           <AlbumCard
             v-for="(playlist, position) in browse"
@@ -98,21 +111,21 @@ function playTrack(track: Track): void {
 
       <EmptyState
         v-else
-        title="Search Apple Music"
-        description="Sign in to search the catalogue and your own playlists."
+        :title="t('Search Apple Music')"
+        :description="t('Sign in to search the catalogue and your own playlists.')"
         @sign-in="auth.signIn()"
       />
     </template>
 
     <template v-else>
-      <p v-if="library.searching" class="search__count">Searching…</p>
+      <p v-if="library.searching" class="search__count">{{ t('Searching…') }}</p>
       <p v-else-if="library.searchError" class="search__count">{{ library.searchError }}</p>
       <p v-else class="search__count">
-        {{ hasResults ? 'Top results' : `No matches for “${query}”` }}
+        {{ hasResults ? t('Top results') : t('No matches for “{query}”', { query }) }}
       </p>
 
       <div v-if="library.searchResults.playlists.length" class="block">
-        <h2 class="row__head">Playlists</h2>
+        <h2 class="row__head">{{ t('Playlists') }}</h2>
         <div class="grid">
           <AlbumCard
             v-for="(playlist, position) in library.searchResults.playlists"
@@ -126,7 +139,7 @@ function playTrack(track: Track): void {
       </div>
 
       <div v-if="library.searchResults.tracks.length" class="block">
-        <h2 class="row__head">Songs</h2>
+        <h2 class="row__head">{{ t('Songs') }}</h2>
         <div class="hits">
           <button
             v-for="track in library.searchResults.tracks"
@@ -151,7 +164,10 @@ function playTrack(track: Track): void {
               />
             </span>
             <span class="hit__text">
-              <span class="hit__title u-clip">{{ track.title }}</span>
+              <span class="hit__title">
+                <span class="hit__name u-clip">{{ track.title }}</span>
+                <ExplicitBadge v-if="track.explicit" />
+              </span>
               <span class="hit__sub u-clip">{{ track.artist }} · {{ track.album }}</span>
             </span>
           </button>
@@ -192,8 +208,8 @@ function playTrack(track: Track): void {
   background: var(--flux-card);
   border: 1px solid var(--flux-hairline);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
 }
 
 .field:focus-within {
@@ -293,7 +309,7 @@ function playTrack(track: Track): void {
   padding: 8px 12px;
   border-radius: 9px;
   text-align: left;
-  transition: background 0.16s ease;
+  transition: background var(--motion-quick) ease;
 }
 
 .hit:hover {
@@ -314,7 +330,7 @@ function playTrack(track: Track): void {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: hit-in 0.35s ease both;
+  animation: hit-in var(--motion-quick) var(--flux-ease) both;
 }
 
 @keyframes hit-in {
@@ -335,8 +351,15 @@ function playTrack(track: Track): void {
 }
 
 .hit__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 550;
+}
+
+.hit__name {
+  min-width: 0;
 }
 
 .hit__sub {
