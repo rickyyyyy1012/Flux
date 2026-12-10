@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -67,20 +68,26 @@ function playTrack(track: Track): void {
 <template>
   <section class="search view">
     <header class="search__head">
-      <p class="eyebrow">Search</p>
-      <h1 class="search__title">Find your next listen</h1>
+      <p class="eyebrow">{{ t('Search') }}</p>
+      <h1 class="search__title">{{ t('Find your next listen') }}</h1>
 
       <label class="field">
         <Search :size="17" :stroke-width="1.9" class="field__icon" />
         <input
           v-model="query"
           type="search"
-          placeholder="Songs, playlists"
+          :placeholder="t('Songs, playlists')"
           autocomplete="off"
           spellcheck="false"
-          aria-label="Search Apple Music"
+          :aria-label="t('Search Apple Music')"
         />
-        <button v-if="query" class="field__clear" type="button" aria-label="Clear search" @click="clear">
+        <button
+          v-if="query"
+          class="field__clear"
+          type="button"
+          :aria-label="t('Clear search')"
+          @click="clear"
+        >
           <X :size="14" :stroke-width="2" />
         </button>
       </label>
@@ -88,7 +95,7 @@ function playTrack(track: Track): void {
 
     <template v-if="!trimmed">
       <div v-if="browse.length" class="section">
-        <h2 class="row__head">Browse your library</h2>
+        <h2 class="row__head">{{ t('Browse your library') }}</h2>
         <div class="grid">
           <AlbumCard
             v-for="(playlist, position) in browse"
@@ -103,21 +110,21 @@ function playTrack(track: Track): void {
 
       <EmptyState
         v-else
-        title="Search Apple Music"
-        description="Sign in to search the catalogue and your own playlists."
+        :title="t('Search Apple Music')"
+        :description="t('Sign in to search the catalogue and your own playlists.')"
         @sign-in="auth.signIn()"
       />
     </template>
 
     <template v-else>
-      <p v-if="library.searching" class="search__count">Searching…</p>
+      <p v-if="library.searching" class="search__count">{{ t('Searching…') }}</p>
       <p v-else-if="library.searchError" class="search__count">{{ library.searchError }}</p>
       <p v-else class="search__count">
-        {{ hasResults ? 'Top results' : `No matches for “${query}”` }}
+        {{ hasResults ? t('Top results') : t('No matches for “{query}”', { query }) }}
       </p>
 
       <div v-if="library.searchResults.playlists.length" class="block">
-        <h2 class="row__head">Playlists</h2>
+        <h2 class="row__head">{{ t('Playlists') }}</h2>
         <div class="grid">
           <AlbumCard
             v-for="(playlist, position) in library.searchResults.playlists"
@@ -131,7 +138,7 @@ function playTrack(track: Track): void {
       </div>
 
       <div v-if="library.searchResults.tracks.length" class="block">
-        <h2 class="row__head">Songs</h2>
+        <h2 class="row__head">{{ t('Songs') }}</h2>
         <div class="hits">
           <button
             v-for="track in library.searchResults.tracks"
