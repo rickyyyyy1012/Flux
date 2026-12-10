@@ -90,6 +90,14 @@ public sealed class IpcBridge : IDisposable
                 _window.Close();
                 break;
 
+            case "window:settings":
+                Send("window:settings", BuildWindowSettings());
+                break;
+
+            case "window:set":
+                HandleWindowSetting(message.Payload);
+                break;
+
             case "app:info":
                 Send("app:info", new
                 {
@@ -256,6 +264,47 @@ public sealed class IpcBridge : IDisposable
         };
     }
 
+    /// <summary>The three real states: two saved host values and the live Run key.</summary>
+    private static object BuildWindowSettings() => new
+    {
+        closeToTray = WindowPreferences.CloseToTray,
+        startMinimized = WindowPreferences.StartMinimized,
+        startWithWindows = StartupRegistration.IsEnabled,
+    };
+
+    /// <summary>Applies one switch and answers with the real state after the change.</summary>
+    private void HandleWindowSetting(JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object }) return;
+
+        var key = ReadString(payload, "key", 40);
+        var enabled = ReadBool(payload, "enabled");
+
+        switch (key)
+        {
+            case "closeToTray":
+                WindowPreferences.SetCloseToTray(enabled);
+                break;
+            case "startMinimized":
+                WindowPreferences.SetStartMinimized(enabled);
+                break;
+            case "startWithWindows":
+                StartupRegistration.SetEnabled(enabled);
+                break;
+            default:
+                return;
+        }
+
+        HostLog.Info($"Window setting {key} set to {enabled}.");
+        Send("window:settings", BuildWindowSettings());
+    }
+
+    private static bool ReadBool(JsonElement? payload, string name)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } body) return false;
+        return body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+    }
+
     private static string ReadString(JsonElement? payload, string name, int maxLength)
     {
         if (payload is not { ValueKind: JsonValueKind.Object } body) return string.Empty;
@@ -375,6 +424,12 @@ public sealed class IpcBridge : IDisposable
             HostLog.Warning($"Cookie clear failed: {exception.Message}");
         }
     }
+
+    /// <summary>The tray asks the UI to play, pause or change the song.</summary>
+    public void SendCommand(string type) => Send(type, null);
+
+    /// <summary>Tells the UI that the window went to the tray, for the one-time hint.</summary>
+    public void NotifyHiddenToTray() => Send("window:hiddenToTray", null);
 
     private void Send(string type, object? payload)
     {

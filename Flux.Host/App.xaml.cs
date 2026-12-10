@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using Flux.Host.Services;
@@ -6,7 +7,13 @@ namespace Flux.Host;
 
 public partial class App : Application
 {
+    private const string MutexName = @"Local\Flux.Desktop.SingleInstance";
+    private const string ShowSignalName = @"Local\Flux.Desktop.ShowWindow";
+
     private int _dispatcherFailures;
+    private Mutex? _singleInstance;
+    private EventWaitHandle? _showSignal;
+    private TrayIcon? _tray;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -16,14 +23,128 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandled;
         TaskScheduler.UnobservedTaskException += OnUnobservedTask;
 
+        // A second copy brings the first window forward and then stops.
+        if (!ClaimSingleInstance()) return;
+
+        var startedFromRunKey = e.Args.Any(
+            argument => argument.Equals("--startup", StringComparison.OrdinalIgnoreCase));
+        var startHidden = startedFromRunKey && WindowPreferences.StartMinimized;
+
+        var window = new MainWindow { StartHidden = startHidden };
+        MainWindow = window;
+
+        if (startHidden)
+        {
+            // Invisible but alive, so the WebView and the tray player commands work.
+            window.Opacity = 0;
+            window.ShowInTaskbar = false;
+        }
+
+        TryCreateTray(window);
+        window.Show();
+
         HostLog.Info(
-            $"Flux started, version {Version}, {Environment.OSVersion.VersionString}, .NET {Environment.Version}");
+            $"Flux started, version {Version}, {Environment.OSVersion.VersionString}, .NET {Environment.Version}" +
+            (startedFromRunKey ? ", from the Windows startup key" : string.Empty) +
+            (startHidden ? ", hidden in the tray" : string.Empty));
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _tray?.Dispose();
+        _showSignal?.Dispose();
+
+        if (_singleInstance is not null)
+        {
+            try
+            {
+                _singleInstance.ReleaseMutex();
+            }
+            catch
+            {
+                // The process did not own the mutex; nothing to release.
+            }
+            _singleInstance.Dispose();
+        }
+
         HostLog.Info($"Flux exited (code {e.ApplicationExitCode}).");
         base.OnExit(e);
+    }
+
+    private void TryCreateTray(MainWindow window)
+    {
+        try
+        {
+            _tray = new TrayIcon(window);
+        }
+        catch (Exception exception)
+        {
+            // The window still works without a tray icon.
+            HostLog.Warning($"Tray icon could not be created: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The first copy owns the mutex and listens for the show signal. A second
+    /// copy sets the signal, then shuts itself down.
+    /// </summary>
+    private bool ClaimSingleInstance()
+    {
+        try
+        {
+            _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
+            _singleInstance = new Mutex(true, MutexName, out var isFirst);
+
+            if (!isFirst)
+            {
+                HostLog.Info("Flux is already running; asking the open window to come forward.");
+                try
+                {
+                    _showSignal.Set();
+                }
+                catch (Exception exception)
+                {
+                    HostLog.Warning($"Could not signal the running window: {exception.Message}");
+                }
+
+                Shutdown();
+                return false;
+            }
+
+            var thread = new Thread(WaitForShowSignal)
+            {
+                IsBackground = true,
+                Name = "Flux show signal",
+            };
+            thread.Start();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            // A broken signal must never stop the app from opening.
+            HostLog.Warning($"Single instance check failed: {exception.Message}");
+            return true;
+        }
+    }
+
+    private void WaitForShowSignal()
+    {
+        var signal = _showSignal;
+        if (signal is null) return;
+
+        while (true)
+        {
+            try
+            {
+                signal.WaitOne();
+                Dispatcher.Invoke(() => (MainWindow as MainWindow)?.ShowFromTray());
+            }
+            catch
+            {
+                // The app is closing.
+                return;
+            }
+        }
     }
 
     private static string Version =>

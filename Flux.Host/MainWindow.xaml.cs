@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -20,11 +21,17 @@ public partial class MainWindow : Window
     private readonly SessionStore _sessionStore = new();
     private readonly DeveloperTokenProvider _tokenProvider = new();
     private IpcBridge? _bridge;
+    private bool _quitting;
+
+    /// <summary>Set before Show() when the app starts in the tray.</summary>
+    public bool StartHidden { get; set; }
 
     public MainWindow()
     {
         InitializeComponent();
         Loaded += OnLoadedAsync;
+        Closing += OnClosing;
+        Closed += OnClosed;
 
         try
         {
@@ -145,6 +152,80 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Closing hides the window in the tray when the setting is on. Only Quit
+    /// sets _quitting, so a real exit still closes the window and the app.
+    /// </summary>
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_quitting || !WindowPreferences.CloseToTray) return;
+
+        e.Cancel = true;
+        HideToTray();
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        try
+        {
+            WebView.Dispose();
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"WebView2 dispose failed: {exception.Message}");
+        }
+    }
+
+    /// <summary>Hides the window but keeps the app, the WebView and playback alive.</summary>
+    public void HideToTray()
+    {
+        if (!IsVisible) return;
+
+        ShowInTaskbar = false;
+        Hide();
+        HostLog.Info("Window hidden in the tray.");
+        _bridge?.NotifyHiddenToTray();
+    }
+
+    /// <summary>Tray Show, a double-click or a second launch brings the window back.</summary>
+    public void ShowFromTray()
+    {
+        ShowInTaskbar = true;
+        Opacity = 1;
+
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+
+        Activate();
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero) SetForegroundWindow(handle);
+    }
+
+    /// <summary>Quit from the tray menu. Closes the window and ends the process.</summary>
+    public void Quit()
+    {
+        _quitting = true;
+        HostLog.Info("Quit requested from the tray.");
+
+        try
+        {
+            Close();
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Window close failed during quit: {exception.Message}");
+        }
+
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>Sends a tray player command through the existing bridge.</summary>
+    public void SendPlayerCommand(string type)
+    {
+        HostLog.Info($"Tray command: {type}");
+        _bridge?.SendCommand(type);
+    }
+
     private async Task InitializeWebViewAsync()
     {
         // Keep the browser profile beside the session file, outside the install folder.
@@ -166,6 +247,13 @@ public partial class MainWindow : Window
 
         WebView.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 9, 10, 15);
         WebView.ZoomFactor = 1.0;
+
+        if (StartHidden)
+        {
+            StartHidden = false;
+            ShowInTaskbar = false;
+            Hide();
+        }
 
         var core = WebView.CoreWebView2;
         core.Settings.IsStatusBarEnabled = false;
@@ -291,4 +379,7 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }
