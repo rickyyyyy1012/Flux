@@ -32,6 +32,70 @@ export interface DemoPlaylistSeed {
 
 const MINUTE = 60_000
 
+/** Opt-in stress list, used to show that long lists stay fast. */
+export const DEMO_BULK_ID = 'demo-bulk'
+export const DEMO_BULK_SIZE = 5000
+
+const BULK_ARTISTS = [
+  'Ivy Parade',
+  'Neon Ferry',
+  'Paper Lamps',
+  'Harbour Static',
+  'Quiet Index',
+  'The Toast Set',
+  'Busy Signal Club',
+  'Harbour Lights',
+]
+
+const BULK_ALBUMS = [
+  'After Hours',
+  'Motor Pool',
+  'Slow Signals',
+  'Night Mile',
+  'Reading Room',
+  'Morning Plate',
+  'Desk Light',
+  'Late Brunch',
+]
+
+let bulkCache: DemoTrackSeed[] | null = null
+
+/** 5,000 made-up songs, built once and reused. */
+export function bulkTrackSeeds(count = DEMO_BULK_SIZE): DemoTrackSeed[] {
+  if (!bulkCache) {
+    bulkCache = Array.from({ length: DEMO_BULK_SIZE }, (_, index) => ({
+      title: `Sample Track ${String(index + 1).padStart(4, '0')}`,
+      artist: BULK_ARTISTS[index % BULK_ARTISTS.length],
+      album: BULK_ALBUMS[index % BULK_ALBUMS.length],
+      durationMs: 120_000 + ((index * 7919) % 180_000),
+    }))
+  }
+  return count === DEMO_BULK_SIZE ? bulkCache : bulkCache.slice(0, count)
+}
+
+/** The stress list is never part of the normal demo: a button or `?bulk=1` adds it. */
+export function bulkEnabled(): boolean {
+  try {
+    if (window.localStorage.getItem('flux:demo:bulk') === '1') return true
+    return new URLSearchParams(window.location.search).has('bulk')
+  } catch {
+    return false
+  }
+}
+
+function activePlaylists(): DemoPlaylistSeed[] {
+  if (!bulkEnabled()) return DEMO_PLAYLISTS
+  return [
+    ...DEMO_PLAYLISTS,
+    {
+      id: DEMO_BULK_ID,
+      name: 'Stress Test · 5,000 tracks',
+      description: 'Sample data for the long-list check. Not part of the normal demo.',
+      tracks: bulkTrackSeeds(),
+    },
+  ]
+}
+
 export const DEMO_PLAYLISTS: DemoPlaylistSeed[] = [
   {
     id: 'demo-late-night',
@@ -100,11 +164,19 @@ for (const playlist of DEMO_PLAYLISTS) {
 }
 
 export function findDemoSong(id: string): DemoSong | undefined {
-  return SONG_INDEX.get(id)
+  const known = SONG_INDEX.get(id)
+  if (known) return known
+
+  const prefix = `${DEMO_BULK_ID}-song-`
+  if (id.startsWith(prefix)) {
+    const seed = bulkTrackSeeds()[Number(id.slice(prefix.length)) - 1]
+    if (seed) return { ...seed, id }
+  }
+  return undefined
 }
 
 export function playlistResources(): DemoResource[] {
-  return DEMO_PLAYLISTS.map((playlist) => ({
+  return activePlaylists().map((playlist) => ({
     id: playlist.id,
     type: 'library-playlists',
     attributes: {
@@ -117,7 +189,7 @@ export function playlistResources(): DemoResource[] {
 }
 
 export function trackResourcesFor(playlistId: string): DemoResource[] {
-  const playlist = DEMO_PLAYLISTS.find((item) => item.id === playlistId)
+  const playlist = activePlaylists().find((item) => item.id === playlistId)
   if (!playlist) return []
 
   return playlist.tracks.map((track, index) => ({
@@ -139,7 +211,7 @@ export function trackResourcesFor(playlistId: string): DemoResource[] {
  * and the fake host has to be in place before that happens.
  */
 export function demoTrackModels(playlistId: string): Track[] {
-  const playlist = DEMO_PLAYLISTS.find((item) => item.id === playlistId)
+  const playlist = activePlaylists().find((item) => item.id === playlistId)
   if (!playlist) return []
 
   return trackResourcesFor(playlistId).map((resource, index) => {
