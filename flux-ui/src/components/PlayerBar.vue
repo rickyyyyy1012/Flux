@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-vue-next'
+import { Heart, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import CoverArt from './CoverArt.vue'
 import ScrubBar from './ScrubBar.vue'
 import { usePlayerStore } from '@/stores/player'
+import { useSettingsStore } from '@/stores/settings'
 import { formatDuration } from '@/utils/format'
 
 const player = usePlayerStore()
+const settings = useSettingsStore()
+
+const liked = computed(() =>
+  player.currentTrack ? settings.isLiked(player.currentTrack) : false,
+)
+const likeLabel = computed(() => (liked.value ? 'Remove like' : 'Like song'))
 
 const seekMax = computed(() => Math.max(1000, player.durationMs))
 const seekValue = computed(() => Math.min(player.positionMs, seekMax.value))
@@ -133,8 +140,20 @@ function onVolume(value: number | null): void {
       </div>
     </div>
 
-    <!-- Right 25%: volume -->
+    <!-- Right 25%: like + volume -->
     <div class="player__right">
+      <button
+        v-if="player.currentTrack"
+        class="heart"
+        :class="{ 'heart--on': liked }"
+        type="button"
+        :aria-label="likeLabel"
+        :aria-pressed="liked"
+        :title="likeLabel"
+        @click="settings.toggleLike(player.currentTrack)"
+      >
+        <Heart :size="17" :stroke-width="1.9" :fill="liked ? 'currentColor' : 'none'" />
+      </button>
       <button
         class="volume__button"
         type="button"
@@ -418,6 +437,34 @@ function onVolume(value: number | null): void {
   justify-content: flex-end;
   gap: 8px;
   padding-left: 16px;
+}
+
+.heart {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--flux-text-muted);
+  transition:
+    color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s var(--flux-ease);
+}
+
+.heart:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.06);
+  transform: scale(1.06);
+}
+
+.heart--on {
+  color: var(--flux-accent);
+}
+
+.heart:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .volume__button {
