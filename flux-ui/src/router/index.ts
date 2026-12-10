@@ -43,6 +43,12 @@ export const router = createRouter({
       meta: { title: 'Settings' },
     },
     {
+      path: '/help',
+      name: 'help',
+      component: () => import('@/views/HelpView.vue'),
+      meta: { title: 'Help' },
+    },
+    {
       path: '/playlist/:id',
       name: 'playlist',
       component: () => import('@/views/PlaylistView.vue'),
