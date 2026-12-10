@@ -100,7 +100,7 @@ const emit = defineEmits<{ play: []; open: [] }>()
 .card__play:hover {
   transform: scale(1.07);
   background: var(--flux-accent);
-  color: #fff;
+  color: var(--accent-ink);
 }
 
 .card__play:active {

@@ -19,6 +19,10 @@
   --flux-accent: var(--accent);
   --flux-accent-soft: var(--accent-soft);
   --flux-accent-line: var(--accent-line);
+  /* Text and icons on an accent fill; a custom accent can flip this to dark. */
+  --accent-ink: #ffffff;
+  /* Focus rings; a custom accent lifts this so the ring stays visible. */
+  --flux-focus: var(--accent);
   --flux-hue: 348;
   --flux-dynamic: hsl(var(--flux-hue) 88% 60%);
 
@@ -111,7 +115,7 @@ img {
 }
 
 :focus-visible {
-  outline: 1px solid var(--flux-accent-line);
+  outline: 1px solid var(--flux-focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
