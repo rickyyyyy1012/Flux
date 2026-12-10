@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import TrackList from '@/components/TrackList.vue'
 import TrackToolbar from '@/components/TrackToolbar.vue'
+import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
 import type { Playlist } from '@/types'
@@ -37,8 +38,10 @@ const collection = computed<Playlist>(() => ({
   tracksLoaded: true,
 }))
 
-const countLabel = computed(
-  () => `${settings.likes.length} liked ${settings.likes.length === 1 ? 'song' : 'songs'}`,
+const countLabel = computed(() =>
+  settings.likes.length === 1
+    ? t('{count} liked song', { count: settings.likes.length })
+    : t('{count} liked songs', { count: settings.likes.length }),
 )
 
 function playAt(index: number): void {
@@ -57,15 +60,17 @@ function resetView(): void {
 <template>
   <section class="liked view">
     <header class="liked__head">
-      <p class="eyebrow">Collection</p>
-      <h1 class="liked__title">Liked Songs</h1>
-      <p class="liked__sub">{{ countLabel }} · saved in Flux</p>
+      <p class="eyebrow">{{ t('Collection') }}</p>
+      <h1 class="liked__title">{{ t('Liked Songs') }}</h1>
+      <p class="liked__sub">{{ countLabel }} · {{ t('saved in Flux') }}</p>
     </header>
 
     <EmptyState
       v-if="!settings.likes.length"
-      title="No liked songs yet"
-      description="Press the heart on a track row or in the player bar. Liked songs appear here."
+      :title="t('No liked songs yet')"
+      :description="
+        t('Press the heart on a track row or in the player bar. Liked songs appear here.')
+      "
       :action-label="null"
     />
 
@@ -79,7 +84,7 @@ function resetView(): void {
         @reset="resetView"
       />
       <p v-if="!visible.length" class="liked__status">
-        No liked songs match “{{ query.trim() }}”.
+        {{ t('No liked songs match “{query}”.', { query: query.trim() }) }}
       </p>
       <TrackList
         v-else
