@@ -19,11 +19,11 @@ const router = useRouter()
 
 const open = ref(true)
 
-/* Fold the panel when a playlist opens, so the track toolbar stays clear. */
+/* Fold the panel when a playlist or the stats page opens, so the content stays clear. */
 watch(
   () => route.name,
   (name) => {
-    if (name === 'playlist') open.value = false
+    if (name === 'playlist' || name === 'listening') open.value = false
   },
 )
 const busy = ref(false)
@@ -73,7 +73,8 @@ async function triggerError(): Promise<void> {
 
     <div v-if="open" class="demo__body">
       <p class="demo__note">
-        No Apple Music account is used. Names, playlists and covers are fake.
+        No Apple Music account is used. Names, playlists, covers and listening numbers are
+        fake.
       </p>
 
       <p class="demo__label">Try it</p>
