@@ -7,6 +7,7 @@ import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
+import { startListeningTracker } from '@/services/listeningTracker'
 import { useAuthStore } from '@/stores/auth'
 // Instantiating the store applies the saved theme before the first paint.
 import { useSettingsStore } from '@/stores/settings'
@@ -19,6 +20,7 @@ const scroller = ref<HTMLElement | null>(null)
 onMounted(() => {
   void auth.bootstrap()
   startDiscordPresence()
+  startListeningTracker()
 })
 
 watch(
