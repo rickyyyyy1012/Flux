@@ -88,8 +88,9 @@ async function triggerError(): Promise<void> {
 
     <div v-if="open" class="demo__body">
       <p class="demo__note">
-        No Apple Music account is used. Names, playlists, covers, listening numbers and likes
-        are fake sample data. Likes on this demo are saved in this browser only.
+        No Apple Music account is used. Names, covers, listening numbers and likes are fake
+        sample data. The playlists here are local sample data: new playlists, renames and track
+        changes are saved in this browser only, and so are likes.
       </p>
 
       <p class="demo__label">Try it</p>
