@@ -2,6 +2,10 @@
 bin/
 obj/
 
+# Public demo build (flux-ui/src/demo, built with vite.demo.config.ts)
+preview-dist/
+preview-site/assets/
+
 # Installer staging and output (rebuilt by installer/build-installer.ps1)
 installer/app/
 installer/output/

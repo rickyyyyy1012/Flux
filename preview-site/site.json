@@ -1,0 +1,6 @@
+{
+  "siteId": "cd35785a-0a2a-4b3c-806c-5366c5379bbb",
+  "name": "Flux demo preview",
+  "previewUrl": "https://flux-demo-preview-og3q26-preview.freebuff.site",
+  "note": "Freebuff Site that hosts the static demo built from flux-ui/src/demo (vite.demo.config.ts). The assets folder here is a copy of flux-ui/preview-dist and is not committed."
+}
