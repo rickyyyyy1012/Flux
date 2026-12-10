@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Search, X } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -18,9 +18,14 @@ const library = useLibraryStore()
 const player = usePlayerStore()
 const settings = useSettingsStore()
 const router = useRouter()
+const route = useRoute()
 
-const query = ref('')
+// The Ctrl+K box opens this page with ?q= for an artist or an album.
+const initialQuery = typeof route.query.q === 'string' ? route.query.q : ''
+const query = ref(initialQuery)
 let debounce: number | undefined
+
+if (initialQuery.trim()) void library.search(initialQuery)
 
 const trimmed = computed(() => query.value.trim())
 const hasResults = computed(
