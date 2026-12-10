@@ -35,12 +35,12 @@ onMounted(async () => {
 
 function dependency(name: string): string {
   const version = (pkg.dependencies as Record<string, string>)[name] ?? ''
-  return version.replace(/^[\\^~]/, '') || '—'
+  return version.replace(/^[\^~]/, '') || '—'
 }
 
 function devDependency(name: string): string {
   const version = (pkg.devDependencies as Record<string, string>)[name] ?? ''
-  return version.replace(/^[\\^~]/, '') || '—'
+  return version.replace(/^[\^~]/, '') || '—'
 }
 
 /** Runtime numbers come from the C# host; libraries come from package.json. */
