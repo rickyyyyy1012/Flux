@@ -12,5 +12,7 @@ installFakeHost()
 installFakeMusicKit()
 // Sample likes must be saved before the settings store reads them.
 seedDemoLikes()
+// Tells the UI that this page runs on sample data, so the guide can say so.
+;(window as unknown as { __fluxDemo?: boolean }).__fluxDemo = true
 
 void import('./boot')
