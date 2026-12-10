@@ -80,8 +80,8 @@ import { closeWindow, dragWindow, minimizeWindow, toggleMaximizeWindow } from '@
   height: 100%;
   color: var(--flux-text-muted);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .chrome:hover {

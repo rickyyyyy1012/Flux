@@ -136,7 +136,7 @@ const version = computed(() => appInfo.value?.version ?? '1')
   font-size: 13px;
   font-weight: 550;
   color: var(--flux-text);
-  transition: background 0.16s ease;
+  transition: background var(--motion-quick) ease;
 }
 
 .qa__q::-webkit-details-marker {

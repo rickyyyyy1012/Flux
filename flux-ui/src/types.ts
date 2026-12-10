@@ -12,6 +12,8 @@ export interface Track {
   artist: string
   album: string
   durationMs: number
+  /** Apple marks the song as explicit (contentRating "explicit"). */
+  explicit?: boolean
   /** Hue seed for generated artwork gradients (0-360). */
   hue: number
   artworkUrl?: string

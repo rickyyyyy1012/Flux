@@ -210,9 +210,61 @@ export const de: Record<string, string> = {
   'Autoplay Similar Tracks': 'Ähnliche Titel automatisch spielen',
   'When a queue ends, keep playing from the same album.':
     'Wenn die Warteschlange endet, läuft dasselbe Album weiter.',
-  'Gapless Queue Preload': 'Warteschlange ohne Pause vorladen',
-  'Send the whole playlist to the player so the next song is ready.':
-    'Die ganze Playlist geht an den Player, damit der nächste Titel bereit ist.',
+  'Gapless playback': 'Lückenlose Wiedergabe',
+  'The next song starts straight from the music queue, with no reload.':
+    'Der nächste Titel startet direkt aus der Warteschlange, ohne Neuladen.',
+  Crossfade: 'Überblenden',
+  'Fades the current song out and the next one in. One player cannot play two songs at once.':
+    'Blendet den laufenden Titel aus und den nächsten ein. Ein Player kann nicht zwei Titel gleichzeitig spielen.',
+  Off: 'Aus',
+  'Flux {version} is available': 'Flux {version} ist verfügbar',
+  'Update ready': 'Update bereit',
+  'A new version is ready. You can download it now or later.':
+    'Eine neue Version ist bereit. Du kannst sie jetzt herunterladen oder später.',
+  'The installer is downloaded. Install it now to restart with the new version.':
+    'Der Installer ist heruntergeladen. Installiere ihn jetzt, um mit der neuen Version neu zu starten.',
+  Download: 'Herunterladen',
+  Later: 'Später',
+  'Downloading update…': 'Update wird heruntergeladen …',
+  'Install and restart': 'Installieren und neu starten',
+  'Installing update…': 'Update wird installiert …',
+  'The download failed. Try again.': 'Der Download ist fehlgeschlagen. Versuche es erneut.',
+  'The installer could not start.': 'Der Installer konnte nicht gestartet werden.',
+  'Flux {version} is ready to download.': 'Flux {version} steht zum Herunterladen bereit.',
+  'Flux is up to date.': 'Flux ist aktuell.',
+  'Could not check for updates.': 'Updates konnten nicht geprüft werden.',
+  'Check for updates': 'Nach Updates suchen',
+  'Check for updates automatically': 'Automatisch nach Updates suchen',
+  'Looks for a new version at startup and every six hours.':
+    'Sucht beim Start und alle sechs Stunden nach einer neuen Version.',
+  'Current version': 'Aktuelle Version',
+  'Checking…': 'Wird geprüft …',
+  Scrobbling: 'Scrobbling',
+  'Send the tracks you play to ListenBrainz.':
+    'Sende die Titel, die du hörst, an ListenBrainz.',
+  'User token': 'Benutzer-Token',
+  'Copy it from your ListenBrainz profile settings. It stays on this device.':
+    'Kopiere ihn aus den Einstellungen deines ListenBrainz-Profils. Er bleibt auf diesem Gerät.',
+  Replace: 'Ersetzen',
+  'Paste your token': 'Token einfügen',
+  Server: 'Server',
+  'The public ListenBrainz API. Change it only for your own server.':
+    'Die öffentliche ListenBrainz-API. Ändere sie nur für einen eigenen Server.',
+  Connection: 'Verbindung',
+  'Test connection': 'Verbindung testen',
+  'Scrobble to ListenBrainz': 'An ListenBrainz scrobbeln',
+  'Send a now playing event and one listen for each track you play.':
+    'Sendet ein Jetzt-läuft-Ereignis und einen Hörbeitrag für jeden gespielten Titel.',
+  '{count} listens are waiting to be sent.': '{count} Hörbeiträge warten auf das Senden.',
+  'Connected as {name}': 'Verbunden als {name}',
+  'No token yet.': 'Noch kein Token.',
+  'Token saved. Test the connection.': 'Token gespeichert. Teste die Verbindung.',
+  'Checking the token…': 'Token wird geprüft …',
+  'Add your ListenBrainz token first.': 'Füge zuerst deinen ListenBrainz-Token hinzu.',
+  'The token was not accepted. Copy it again from your ListenBrainz settings.':
+    'Der Token wurde nicht akzeptiert. Kopiere ihn erneut aus deinen ListenBrainz-Einstellungen.',
+  'Could not reach ListenBrainz. Check the server address and your connection.':
+    'ListenBrainz ist nicht erreichbar. Prüfe die Serveradresse und deine Verbindung.',
   'Discord Rich Presence': 'Discord Rich Presence',
   'Show the current track on your Discord profile. It uses the Discord app on this PC.':
     'Zeigt den laufenden Titel im Discord-Profil. Das nutzt die Discord-App auf diesem PC.',
@@ -228,6 +280,31 @@ export const de: Record<string, string> = {
   'The welcome guide opens once on a new install. Watch it again here.':
     'Die Willkommens-Tour erscheint einmal bei einer neuen Installation. Hier kannst du sie erneut ansehen.',
   'Show the welcome guide again': 'Willkommens-Tour erneut zeigen',
+  'Window and startup': 'Fenster und Autostart',
+  'How Flux closes and how it opens with Windows.':
+    'Wie Flux schließt und wie es mit Windows öffnet.',
+  'Close to tray': 'In den Infobereich schließen',
+  'The X button hides Flux in the tray instead of quitting.':
+    'Das X versteckt Flux im Infobereich, statt die App zu beenden.',
+  'Start Flux when Windows starts': 'Flux beim Windows-Start öffnen',
+  'Flux opens after you sign in to Windows. No admin rights are needed.':
+    'Flux öffnet nach der Anmeldung bei Windows. Es sind keine Administratorrechte nötig.',
+  'Start minimised': 'Minimiert starten',
+  'Show in Windows media controls': 'In den Windows-Mediensteuerungen anzeigen',
+  'Mini player': 'Mini-Player',
+  'Mini player stays on top': 'Mini-Player bleibt im Vordergrund',
+  'A small player that stays on top of other windows. Press Ctrl+Shift+M to show or hide it.':
+    'Ein kleiner Player, der über anderen Fenstern bleibt. Mit Strg+Umschalt+M ein- und ausblenden.',
+  'Show or hide the mini player': 'Mini-Player ein- oder ausblenden',
+  'Close mini player': 'Mini-Player schließen',
+  'Open Flux': 'Flux öffnen',
+  'Off stops volume keys and the lock screen from controlling Flux.':
+    'Aus bedeutet, dass Lautstärketasten und der Sperrbildschirm Flux nicht mehr steuern.',
+  'Only used when Flux starts with Windows.': 'Gilt nur, wenn Flux mit Windows startet.',
+  'Flux is still running in the tray': 'Flux läuft weiter im Infobereich',
+  'Right-click the tray icon and choose Quit to close Flux.':
+    'Rechtsklick auf das Symbol im Infobereich und „Beenden“ wählen, um Flux zu schließen.',
+  'Dismiss tray hint': 'Hinweis schließen',
   'Library & Cache': 'Mediathek & Cache',
   'Cached tracks make replays instant. Clear them when your library changes.':
     'Zwischengespeicherte Titel starten sofort. Leere sie, wenn sich deine Mediathek ändert.',
@@ -243,11 +320,24 @@ export const de: Record<string, string> = {
     'Die Mediathek konnte nicht neu geladen werden. Versuche es erneut.',
   'Library refreshed. {count} playlists loaded.':
     'Mediathek neu geladen. {count} Playlists geladen.',
+  'Privacy and diagnostics': 'Datenschutz und Diagnose',
+  'Find and report problems. Logs stay on this computer.':
+    'Probleme finden und melden. Protokolle bleiben auf diesem Computer.',
+  'Send anonymous error reports': 'Anonyme Fehlerberichte senden',
+  'When off, no error report is sent to the host and no error notice appears. The local log still works.':
+    'Wenn aus, geht kein Fehlerbericht an den Host und es erscheint kein Fehlerhinweis. Das lokale Protokoll funktioniert weiter.',
+  'Log folder': 'Protokollordner',
+  'Open log folder': 'Protokollordner öffnen',
+  'Copy diagnostics': 'Diagnose kopieren',
+  'Diagnostics copied.': 'Diagnose kopiert.',
+  'Could not copy the diagnostics.': 'Die Diagnose konnte nicht kopiert werden.',
   'Account & Session': 'Konto & Sitzung',
   'The user token is stored encrypted on this computer.':
     'Das Nutzer-Token liegt verschlüsselt auf diesem Computer.',
   Storefront: 'Storefront',
   'Token status': 'Token-Status',
+  'Signed in': 'Angemeldet',
+  'Apple Account': 'Apple Account',
   'Signed in as': 'Angemeldet als',
   'Session active': 'Sitzung aktiv',
   'Session pending': 'Sitzung ausstehend',
@@ -360,6 +450,9 @@ export const de: Record<string, string> = {
   'Unknown artist': 'Unbekannter Künstler',
   'Unknown track': 'Unbekannter Titel',
   'Unknown album': 'Unbekanntes Album',
+  'Something went wrong': 'Etwas ist schiefgelaufen',
+  Details: 'Details',
+  'Dismiss error notice': 'Fehlerhinweis schließen',
   'Untitled playlist': 'Playlist ohne Namen',
 
   // Dates and durations
@@ -426,6 +519,13 @@ export const de: Record<string, string> = {
   '{count} song waiting': 'Ein Song wartet',
   '{count} songs waiting': '{count} Songs warten',
 
+  // Explicit songs
+  Explicit: 'Explizit',
+  'Explicit song': 'Expliziter Titel',
+  'Explicit songs are blocked for this account. Allow them at music.apple.com → Settings → Parental Controls → Content Restrictions → Music → Explicit.':
+    'Explizite Titel sind für dieses Konto gesperrt. Erlaube sie auf music.apple.com → Einstellungen → Kindersicherung → Inhaltsbeschränkungen → Musik → Explizit.',
+  'Play the clean version instead': 'Stattdessen die saubere Version abspielen',
+
   // Lyrics
   Lyrics: 'Songtexte',
   'Full screen': 'Vollbild',
@@ -436,6 +536,9 @@ export const de: Record<string, string> = {
   'Lyrics not available for this song': 'Für diesen Titel gibt es keine Songtexte',
   'Flux shows lyrics that the music service sends for a song.':
     'Flux zeigt Songtexte, die der Musikdienst für einen Titel liefert.',
+  'No lyrics for this song': 'Keine Songtexte für diesen Titel',
+  'Lyrics come from LRCLIB, a free and open lyrics library.':
+    'Die Songtexte kommen von LRCLIB, einer freien und offenen Songtext-Bibliothek.',
   'Click a line to play from there': 'Klicke eine Zeile, um von dort zu spielen',
   'Close the search box, the queue or the lyrics':
     'Suche, Warteschlange oder Songtexte schließen',

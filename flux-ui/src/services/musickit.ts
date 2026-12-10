@@ -128,6 +128,19 @@ class MusicKitService {
   /** Storefront resolved from the signed-in account, never hardcoded. */
   private detectedStorefront: string | null = null
 
+  /**
+   * Volume has one owner: the slider value (master) times a fade factor.
+   * Nothing else writes instance.volume, so a fade, mute and the slider cannot
+   * fight each other. A new player starts at the same level as the slider.
+   */
+  private masterVolume = 0.72
+  private fadeFactor = 1
+  private fadeTimer: number | undefined
+  private fadeFrom = 1
+  private fadeTo = 1
+  private fadeStartedAt = 0
+  private fadeEndsAt = 0
+
   get isConfigured(): boolean {
     // getInstance() can still be null for a moment after configure(), so trust
     // the instance this service already holds as well.
@@ -278,6 +291,8 @@ class MusicKitService {
     // instance can appear a tick later. Wait for it instead of failing.
     this.instance = await this.waitForInstance(musicKit)
 
+    // Keep the first sound at the saved slider level, not at MusicKit's 1.0.
+    this.applyVolume()
     this.wireEvents()
   }
 
@@ -524,6 +539,11 @@ class MusicKitService {
     return run
   }
 
+  /** Stops playback without clearing the queue. Used after a blocked song. */
+  pause(): void {
+    this.current()?.pause()
+  }
+
   async skipToNext(): Promise<void> {
     await this.requireInstance().skipToNextItem?.()
   }
@@ -550,12 +570,90 @@ class MusicKitService {
     else instance.player?.seekToTime(target)
   }
 
+  /** The slider value. A fade scales it without replacing it. */
   setVolume(value: number): void {
+    if (!Number.isFinite(value)) return
+    this.masterVolume = Math.min(1, Math.max(0, value))
+    this.applyVolume()
+  }
+
+  /** The slider level, from 0 to 1. */
+  get userVolume(): number {
+    return this.masterVolume
+  }
+
+  /** What the player is actually set to right now: slider level times fade. */
+  get outputVolume(): number {
+    return Math.min(1, Math.max(0, this.masterVolume * this.fadeFactor))
+  }
+
+  get fadeLevel(): number {
+    return this.fadeFactor
+  }
+
+  /**
+   * Ramps the output to `target` (0..1) over `durationMs`. A new ramp replaces
+   * the old one, so a skip or a pause can stop it at once with cancelFade().
+   */
+  startFade(target: number, durationMs: number): void {
+    const to = Math.min(1, Math.max(0, target))
+    const duration = Math.max(80, durationMs)
+    this.stopFadeTimer()
+
+    this.fadeFrom = this.fadeFactor
+    this.fadeTo = to
+    this.fadeStartedAt = performance.now()
+    this.fadeEndsAt = this.fadeStartedAt + duration
+
+    if (Math.abs(to - this.fadeFrom) < 0.001) {
+      this.fadeFactor = to
+      this.applyVolume()
+      return
+    }
+
+    this.fadeTimer = window.setInterval(() => this.tickFade(), 40)
+    this.tickFade()
+  }
+
+  /** Returns the output to the slider level at once. Safe to call any time. */
+  cancelFade(): void {
+    this.stopFadeTimer()
+    this.fadeFactor = 1
+    this.applyVolume()
+  }
+
+  private tickFade(): void {
+    const now = performance.now()
+    const span = this.fadeEndsAt - this.fadeStartedAt
+    const progress = span <= 0 ? 1 : Math.min(1, Math.max(0, (now - this.fadeStartedAt) / span))
+    this.fadeFactor = this.fadeFrom + (this.fadeTo - this.fadeFrom) * progress
+
+    if (progress >= 1) {
+      this.fadeFactor = this.fadeTo
+      this.stopFadeTimer()
+    }
+
+    this.applyVolume()
+  }
+
+  private stopFadeTimer(): void {
+    if (this.fadeTimer === undefined) return
+    window.clearInterval(this.fadeTimer)
+    this.fadeTimer = undefined
+  }
+
+  /** One write path for the real player; a missing instance is not an error. */
+  private applyVolume(): void {
     const instance = this.current()
     if (!instance) return
-    const level = Math.min(1, Math.max(0, value))
-    if (typeof instance.volume === 'number') instance.volume = level
-    else if (instance.player) instance.player.volume = level
+
+    const level = this.outputVolume
+    try {
+      if (typeof instance.volume === 'number') instance.volume = level
+      else if (instance.player) instance.player.volume = level
+    } catch {
+      // A player that is being rebuilt rejects volume writes; the next call retries.
+    }
   }
 
   onTimeChange(listener: TimeListener): () => void {
@@ -621,9 +719,19 @@ class MusicKitService {
       for (const listener of this.stateListeners) listener(playing)
     }
 
+    // Item changes must reach the player at once: Apple can skip a blocked song
+    // by itself, and the player has to stop before the next item starts.
+    const emitItem = () => {
+      const id = this.nowPlayingId
+      if (id === this.lastItemId) return
+      this.lastItemId = id
+      for (const listener of this.itemListeners) listener(id)
+    }
+
     instance.addEventListener('playbackTimeDidChange', emitTime)
     instance.addEventListener('playbackStateDidChange', emitState)
     instance.addEventListener('nowPlayingItemDidChange', emitTime)
+    instance.addEventListener('nowPlayingItemDidChange', emitItem)
   }
 }
 

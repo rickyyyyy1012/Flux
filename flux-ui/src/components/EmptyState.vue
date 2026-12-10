@@ -31,6 +31,7 @@ const emit = defineEmits<{ signIn: [] }>()
 
 <style scoped>
 .empty {
+  animation: empty-in var(--motion-base) var(--flux-ease) both;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -79,8 +80,15 @@ const emit = defineEmits<{ signIn: [] }>()
   color: #0a0b10;
   background: var(--flux-text);
   transition:
-    transform 0.18s var(--flux-ease),
-    background 0.18s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) var(--flux-ease);
+}
+
+@keyframes empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .empty__action:hover {

@@ -210,8 +210,8 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .trackbar__direction:hover {
@@ -236,9 +236,9 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease,
-    opacity 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    opacity var(--motion-quick) ease;
 }
 
 .trackbar__reset:hover:not(:disabled) {

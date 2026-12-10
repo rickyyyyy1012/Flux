@@ -86,6 +86,7 @@ export function mapTrack(resource: AppleResource): Track {
     artist: text(attributes.artistName) || t('Unknown artist'),
     album: text(attributes.albumName) || '',
     durationMs: typeof attributes.durationInMillis === 'number' ? attributes.durationInMillis : 0,
+    explicit: attributes.contentRating === 'explicit' || attributes.isExplicit === true,
     hue: hueFromName(`${title}${text(attributes.artistName)}`),
     artworkUrl: formatArtworkUrl(attributes.artwork as AppleArtwork | undefined, 200),
   }
@@ -226,4 +227,49 @@ export async function searchCatalog(
   const playlists = (response.results?.playlists?.data ?? []).map(mapPlaylist)
   const tracks = (response.results?.songs?.data ?? []).map(mapTrack)
   return { playlists, tracks }
+}
+
+/** Title without guest credits, so a clean edition still matches the same song. */
+function baseTitle(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\((?:feat|ft|with)\.?[^)]*\)/g, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+function firstArtist(value: string): string {
+  return value.toLowerCase().split(/[,&]/)[0]?.trim() ?? ''
+}
+
+/**
+ * A clean edition of the same song in the account's storefront, if Apple has
+ * one. Used only when an explicit song cannot play for this account.
+ */
+export async function findCleanVersion(track: Track): Promise<Track | null> {
+  if (!track.title.trim() || !track.artist.trim()) return null
+
+  try {
+    const results = await searchCatalog(
+      `${track.title} ${track.artist}`,
+      music.storefrontId,
+      15,
+    )
+    const wanted = baseTitle(track.title)
+    const artist = firstArtist(track.artist)
+
+    return (
+      results.tracks.find(
+        (item) =>
+          Boolean(item.appleId) &&
+          !item.explicit &&
+          baseTitle(item.title) === wanted &&
+          (firstArtist(item.artist).includes(artist) || artist.includes(firstArtist(item.artist))),
+      ) ?? null
+    )
+  } catch {
+    // A missing clean edition is normal; the message simply has no button.
+    return null
+  }
 }

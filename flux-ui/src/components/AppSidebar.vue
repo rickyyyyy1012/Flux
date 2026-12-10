@@ -34,6 +34,7 @@ const ui = useUiStore()
 const creating = ref(false)
 const renamingId = ref<string | null>(null)
 const menu = ref<{ playlist: Playlist; x: number; y: number } | null>(null)
+const menuTrigger = ref<HTMLElement | null>(null)
 
 function createPlaylist(name: string): void {
   creating.value = false
@@ -42,14 +43,37 @@ function createPlaylist(name: string): void {
   void router.push(`/playlist/${playlist.id}`)
 }
 
-function openMenu(event: MouseEvent, playlist: Playlist): void {
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  menu.value = { playlist, x: rect.left, y: rect.bottom + 4 }
+function closeMenu(restoreFocus = false): void {
+  if (!menu.value) return
+  const trigger = menuTrigger.value
+  menu.value = null
+  if (restoreFocus && trigger?.isConnected) {
+    requestAnimationFrame(() => trigger.focus())
+  }
+}
+
+function toggleMenu(event: MouseEvent, playlist: Playlist): void {
+  if (menu.value?.playlist.id === playlist.id) {
+    closeMenu(true)
+    return
+  }
+  const trigger = event.currentTarget as HTMLElement
+  const rect = trigger.getBoundingClientRect()
+  menuTrigger.value = trigger
+  menu.value = { playlist, x: rect.right - 196, y: rect.bottom + 4 }
 }
 
 function startRename(playlist: Playlist): void {
-  menu.value = null
+  closeMenu(false)
   renamingId.value = playlist.id
+}
+
+function renameMenuPlaylist(): void {
+  if (menu.value) startRename(menu.value.playlist)
+}
+
+function deleteMenuPlaylist(): void {
+  if (menu.value) deletePlaylist(menu.value.playlist)
 }
 
 function finishRename(playlist: Playlist, name: string): void {
@@ -59,7 +83,7 @@ function finishRename(playlist: Playlist, name: string): void {
 }
 
 function deletePlaylist(playlist: Playlist): void {
-  menu.value = null
+  closeMenu(false)
   const wasActive = activePlaylistId.value === playlist.id
   library.deletePlaylist(playlist.id)
   ui.showToast(t('Deleted “{name}”', { name: playlist.name }))
@@ -155,7 +179,9 @@ function isActive(path: string): boolean {
               type="button"
               :aria-label="t('More for {name}', { name: playlist.name })"
               :title="t('More')"
-              @click.stop="openMenu($event, playlist)"
+              aria-haspopup="menu"
+              :aria-expanded="menu?.playlist.id === playlist.id"
+              @click.stop="toggleMenu($event, playlist)"
             >
               <EllipsisVertical :size="13" :stroke-width="2" />
             </button>
@@ -181,11 +207,10 @@ function isActive(path: string): boolean {
       </template>
 
       <div v-else class="profile">
-        <span class="profile__avatar">{{ auth.initials }}</span>
         <div class="profile__meta">
-          <p class="profile__name u-clip">{{ auth.displayLabel }}</p>
+          <p class="profile__name u-clip">{{ t('Signed in') }}</p>
           <p class="profile__status u-clip">
-            {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : t('Connected') }}
+            {{ auth.storefront ? `${t('Apple Account')} · ${auth.storefront.toUpperCase()}` : t('Apple Account') }}
           </p>
         </div>
         <button
@@ -220,13 +245,13 @@ function isActive(path: string): boolean {
   </aside>
 
   <PlaylistMenu
-    v-if="menu"
-    :playlist="menu.playlist"
-    :x="menu.x"
-    :y="menu.y"
-    @rename="startRename(menu.playlist)"
-    @delete="deletePlaylist(menu.playlist)"
-    @close="menu = null"
+    :playlist="menu?.playlist ?? null"
+    :x="menu?.x ?? 0"
+    :y="menu?.y ?? 0"
+    :trigger="menuTrigger"
+    @rename="renameMenuPlaylist"
+    @delete="deleteMenuPlaylist"
+    @close="closeMenu"
   />
 </template>
 
@@ -289,8 +314,8 @@ function isActive(path: string): boolean {
   font-weight: 500;
   color: var(--flux-text-muted);
   transition:
-    background 0.18s ease,
-    color 0.18s ease;
+    background var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .nav-item:hover {
@@ -303,7 +328,7 @@ function isActive(path: string): boolean {
   color: var(--flux-text);
 }
 
-.nav-item--active::before {
+.nav-item::before {
   content: '';
   position: absolute;
   left: -12px;
@@ -313,7 +338,17 @@ function isActive(path: string): boolean {
   border-radius: 0 2px 2px 0;
   background: var(--flux-accent);
   box-shadow: 0 0 10px var(--flux-accent);
-  transform: translateY(-50%);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.35);
+  transform-origin: center left;
+  transition:
+    opacity var(--motion-base) var(--flux-ease),
+    transform var(--motion-base) var(--flux-ease);
+}
+
+.nav-item--active::before {
+  opacity: 1;
+  transform: translateY(-50%) scaleY(1);
 }
 
 .sidebar__section {
@@ -348,9 +383,9 @@ function isActive(path: string): boolean {
   background: rgba(255, 255, 255, 0.03);
   border: 1px dashed var(--flux-hairline);
   transition:
-    color 0.16s ease,
-    background 0.16s ease,
-    border-color 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
 }
 
 .sidebar__new:hover {
@@ -391,9 +426,9 @@ function isActive(path: string): boolean {
   opacity: 0;
   transform: translateY(-50%);
   transition:
-    opacity 0.14s ease,
-    color 0.14s ease,
-    background 0.14s ease;
+    opacity var(--motion-quick) ease,
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .playlist-row:hover .playlist-row__more,
@@ -421,8 +456,8 @@ function isActive(path: string): boolean {
   font-size: 12.5px;
   color: var(--flux-text-muted);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .playlist-link:hover {
@@ -472,9 +507,9 @@ function isActive(path: string): boolean {
   background: linear-gradient(150deg, #ff4d63, #d3122c);
   box-shadow: 0 10px 22px -14px rgba(250, 45, 72, 0.9);
   transition:
-    transform 0.18s var(--flux-ease),
-    filter 0.18s ease,
-    opacity 0.18s ease;
+    transform var(--motion-base) var(--flux-ease),
+    filter var(--motion-base) ease,
+    opacity var(--motion-base) ease;
 }
 
 .sidebar__signin:hover:not(:disabled) {
@@ -496,25 +531,12 @@ function isActive(path: string): boolean {
 .profile {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 8px;
-  border-radius: 10px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--flux-hairline);
-}
-
-.profile__avatar {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #0a0b10;
-  background: linear-gradient(150deg, #f7f8fa, #b9bfcc);
 }
 
 .profile__meta {
@@ -522,26 +544,33 @@ function isActive(path: string): boolean {
   flex: 1;
 }
 
+.profile__name,
+.profile__status {
+  margin: 0;
+  line-height: 1.2;
+}
+
 .profile__name {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 .profile__status {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--flux-text-dim);
 }
 
 .profile__action {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    background 0.16s ease,
-    color 0.16s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .profile__action:hover {
@@ -564,8 +593,8 @@ function isActive(path: string): boolean {
   font-size: 11.5px;
   color: var(--flux-text-dim);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .settings-link:hover {

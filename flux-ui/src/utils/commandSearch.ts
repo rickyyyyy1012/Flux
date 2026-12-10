@@ -142,13 +142,12 @@ function sorted(items: CommandItem[], query: string, limit: number): CommandItem
 }
 
 /** Groups in a fixed order, with at most `limit` rows per group. */
-export function searchCommands(
+export function searchIndex(
+  index: CommandIndex,
   query: string,
-  playlists: Playlist[],
   limit = COMMAND_GROUP_LIMIT,
 ): CommandResults {
   const trimmed = query.trim().toLowerCase()
-  const index = buildCommandIndex(playlists)
   const source: Record<CommandKind, CommandItem[]> = {
     action: COMMAND_ACTIONS,
     song: index.songs,
@@ -165,6 +164,15 @@ export function searchCommands(
   const filled = groups.filter((group) => group.items.length > 0)
   const items = filled.flatMap((group) => group.items)
   return { groups: filled, items, total: items.length }
+}
+
+/** Convenience wrapper for callers that do not keep their own index. */
+export function searchCommands(
+  query: string,
+  playlists: Playlist[],
+  limit = COMMAND_GROUP_LIMIT,
+): CommandResults {
+  return searchIndex(buildCommandIndex(playlists), query, limit)
 }
 
 /** A short text for the footer, e.g. "12 results". */

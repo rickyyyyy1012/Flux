@@ -2,6 +2,7 @@
 import { Maximize2, MicVocal, X } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 
+import ExplicitBadge from './ExplicitBadge.vue'
 import type { LyricLine } from '@/services/lyrics'
 import { t } from '@/i18n'
 import { useLyricsStore } from '@/stores/lyrics'
@@ -69,7 +70,8 @@ function seek(line: LyricLine): void {
 </script>
 
 <template>
-  <aside v-if="ui.lyricsOpen" class="lyrics" :aria-label="t('Lyrics')">
+  <Transition name="panel">
+    <aside v-if="ui.lyricsOpen" class="lyrics" :aria-label="t('Lyrics')">
     <header class="lyrics__head">
       <span class="lyrics__icon" aria-hidden="true">
         <MicVocal :size="13" :stroke-width="2" />
@@ -101,12 +103,15 @@ function seek(line: LyricLine): void {
       <p v-else-if="lyricsStore.loading" class="lyrics__hint">{{ t('Loading lyrics…') }}</p>
 
       <div v-else-if="!lyricsStore.hasLyrics" class="lyrics__hint">
-        <p>{{ t('Lyrics not available for this song') }}</p>
-        <p class="lyrics__note">{{ t('Flux shows lyrics that the music service sends for a song.') }}</p>
+        <p>{{ t('No lyrics for this song') }}</p>
+        <p class="lyrics__note">{{ t('Lyrics come from LRCLIB, a free and open lyrics library.') }}</p>
       </div>
 
       <template v-else>
-        <p class="lyrics__song u-clip">{{ player.currentTrack?.title }}</p>
+        <p class="lyrics__song">
+          <span class="lyrics__name u-clip">{{ player.currentTrack?.title }}</span>
+          <ExplicitBadge v-if="player.currentTrack?.explicit" />
+        </p>
         <p class="lyrics__artist u-clip">{{ player.currentTrack?.artist }}</p>
 
         <ol class="lyrics__list">
@@ -132,7 +137,8 @@ function seek(line: LyricLine): void {
     <footer v-if="lyricsStore.synced" class="lyrics__foot">
       {{ t('Click a line to play from there') }}
     </footer>
-  </aside>
+    </aside>
+  </Transition>
 </template>
 
 <style scoped>
@@ -186,8 +192,8 @@ function seek(line: LyricLine): void {
   border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
-    color 0.16s ease,
-    background 0.16s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .lyrics__btn + .lyrics__btn {
@@ -237,9 +243,16 @@ function seek(line: LyricLine): void {
 }
 
 .lyrics__song {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 11px;
   font-weight: 620;
   color: var(--flux-text);
+}
+
+.lyrics__name {
+  min-width: 0;
 }
 
 .lyrics__artist {
@@ -268,8 +281,8 @@ function seek(line: LyricLine): void {
   font-weight: 550;
   color: var(--flux-text-muted);
   transition:
-    color 0.2s ease,
-    transform 0.24s var(--flux-ease);
+    color var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 button.lyrics__line:hover {

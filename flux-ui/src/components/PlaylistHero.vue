@@ -237,10 +237,10 @@ function shuffle(): void {
   font-weight: 600;
   letter-spacing: 0.005em;
   transition:
-    transform 0.18s var(--flux-ease),
-    background 0.18s ease,
-    box-shadow 0.18s ease,
-    opacity 0.18s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) ease,
+    box-shadow var(--motion-base) ease,
+    opacity var(--motion-base) ease;
 }
 
 .btn:disabled {

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { Disc3, EllipsisVertical, Heart, Play } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { Disc3, EllipsisVertical, Heart, Pause, Play } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
+import ExplicitBadge from './ExplicitBadge.vue'
 import type { Playlist, Track } from '@/types'
 import { t } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
 import { useLibraryStore } from '@/stores/library'
+import { announceMenuOpened, onOtherMenuOpened } from '@/services/popovers'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -33,6 +35,10 @@ const library = useLibraryStore()
 const menu = ref<{ x: number; y: number; track: Track } | null>(null)
 /** "track" shows the actions; "playlists" shows the list to add the song to. */
 const menuStage = ref<'track' | 'playlists'>('track')
+const menuEl = ref<HTMLElement | null>(null)
+const menuOwner = `track-menu-${Math.random().toString(36).slice(2)}`
+let menuTrigger: HTMLElement | null = null
+let stopOtherMenuListener: (() => void) | undefined
 
 /** Above this many rows the list only draws what is on screen. */
 const VIRTUAL_THRESHOLD = 60
@@ -73,28 +79,42 @@ function likeLabel(track: Track): string {
   return t(settings.isLiked(track) ? 'Remove like' : 'Like song')
 }
 
-function clampMenu(x: number, y: number, track: Track): void {
+/** Put keyboard focus on the first action, so the menu is usable without a mouse. */
+function focusMenuFirst(): void {
+  void nextTick(() => {
+    menuEl.value?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  })
+}
+
+function clampMenu(x: number, y: number, track: Track, trigger: HTMLElement | null = null): void {
   menuStage.value = 'track'
+  menuTrigger = trigger
   menu.value = {
-    x: Math.min(x, window.innerWidth - 216),
-    y: Math.min(y, window.innerHeight - 212),
+    x: Math.max(8, Math.min(x, window.innerWidth - 212)),
+    y: Math.max(8, Math.min(y, window.innerHeight - 212)),
     track,
   }
+  announceMenuOpened(menuOwner)
+  focusMenuFirst()
 }
 
 function openMenu(event: MouseEvent, track: Track): void {
-  clampMenu(event.clientX, event.clientY, track)
+  clampMenu(event.clientX, event.clientY, track, event.currentTarget as HTMLElement)
 }
 
-/** The hover button opens the same menu under the row. */
-function openMenuFromButton(event: MouseEvent, track: Track): void {
+/** The hover button opens or closes the same menu under the row. */
+function toggleMenuFromButton(event: MouseEvent, track: Track): void {
+  if (menu.value?.track.id === track.id) {
+    closeMenu(true)
+    return
+  }
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  clampMenu(rect.left - 120, rect.bottom + 6, track)
+  clampMenu(rect.right - 204, rect.bottom + 6, track, event.currentTarget as HTMLElement)
 }
 
 function runMenu(mode: 'next' | 'queue'): void {
   const track = menu.value?.track
-  menu.value = null
+  closeMenu(true)
   if (!track) return
   if (mode === 'next') {
     player.insertNext(track)
@@ -107,7 +127,7 @@ function runMenu(mode: 'next' | 'queue'): void {
 
 function addToPlaylist(target: Playlist): void {
   const track = menu.value?.track
-  menu.value = null
+  closeMenu(true)
   if (!track) return
   if (!library.addTrackToPlaylist(target.id, track)) return
   ui.showToast(t('Added to “{name}”', { name: target.name }))
@@ -117,7 +137,7 @@ function addToPlaylist(target: Playlist): void {
 function removeFromPlaylist(): void {
   const track = menu.value?.track
   const playlist = props.playlist
-  menu.value = null
+  closeMenu(true)
   if (!track || !playlist) return
   if (!library.removeTrackFromPlaylist(playlist.id, track.id)) return
   ui.showToast(t('Removed from “{name}”', { name: playlist.name }))
@@ -125,28 +145,50 @@ function removeFromPlaylist(): void {
 
 /** A click anywhere else, Esc or a scroll closes the menu. */
 function onPointerDown(event: PointerEvent): void {
-  if ((event.target as HTMLElement | null)?.closest('.row-menu')) return
-  menu.value = null
+  const target = event.target as HTMLElement | null
+  // The dots handle their own click; closing here would reopen the menu.
+  if (target?.closest('.row-menu') || target?.closest('.track-more')) return
+  closeMenu(false)
 }
 
 function onEscape(event: KeyboardEvent): void {
-  if (event.key === 'Escape') menu.value = null
+  if (event.key !== 'Escape' || !menu.value) return
+  event.preventDefault()
+  closeMenu(true)
 }
 
-function closeMenu(): void {
-  menu.value = null
+function onScroll(event: Event): void {
+  // The menu may scroll its own playlist list; that must not close it.
+  if (menuEl.value && event.target instanceof Node && menuEl.value.contains(event.target)) return
+  closeMenu(false)
 }
+
+function closeMenu(restoreFocus = false): void {
+  if (!menu.value) return
+  const trigger = menuTrigger
+  menu.value = null
+  menuStage.value = 'track'
+  if (restoreFocus && trigger?.isConnected) {
+    requestAnimationFrame(() => trigger.focus())
+  }
+}
+
+watch(menuStage, () => {
+  if (menu.value) focusMenuFirst()
+})
 
 onMounted(() => {
+  stopOtherMenuListener = onOtherMenuOpened(menuOwner, () => closeMenu(false))
   document.addEventListener('pointerdown', onPointerDown)
   document.addEventListener('keydown', onEscape)
-  window.addEventListener('scroll', closeMenu, true)
+  window.addEventListener('scroll', onScroll, true)
 })
 
 onBeforeUnmount(() => {
+  stopOtherMenuListener?.()
   document.removeEventListener('pointerdown', onPointerDown)
   document.removeEventListener('keydown', onEscape)
-  window.removeEventListener('scroll', closeMenu, true)
+  window.removeEventListener('scroll', onScroll, true)
 })
 
 function onPlay(index: number): void {
@@ -207,15 +249,29 @@ async function moveFocus(index: number, step: number): Promise<void> {
           @keydown.up.prevent="moveFocus(row.index, -1)"
         >
           <span class="col-index">
-            <EqualizerBars
-              v-if="isActive(row.track)"
-              class="track__eq"
-              :playing="player.isPlaying"
-            />
-            <span v-else class="track__number">
+            <span v-if="!isActive(row.track)" class="track__number">
               {{ String((positions?.[row.index] ?? row.index) + 1).padStart(2, '0') }}
             </span>
-            <span class="track__play" aria-hidden="true">
+            <span
+              v-if="isActive(row.track) && player.isPlaying"
+              class="track__marker track__marker--eq"
+              aria-hidden="true"
+            >
+              <EqualizerBars playing />
+            </span>
+            <span
+              v-if="isActive(row.track) && player.isPlaying"
+              class="track__marker track__marker--pause"
+              aria-hidden="true"
+            >
+              <Pause :size="12" fill="currentColor" :stroke-width="0" />
+            </span>
+            <span
+              v-if="!isActive(row.track) || !player.isPlaying"
+              class="track__marker track__marker--play"
+              :class="{ 'track__marker--current': isActive(row.track) }"
+              aria-hidden="true"
+            >
               <Play :size="12" fill="currentColor" :stroke-width="0" />
             </span>
           </span>
@@ -238,7 +294,10 @@ async function moveFocus(index: number, step: number): Promise<void> {
               />
             </span>
             <span class="track__text">
-              <span class="track__title u-clip">{{ row.track.title }}</span>
+              <span class="track__title">
+                <span class="track__name u-clip">{{ row.track.title }}</span>
+                <ExplicitBadge v-if="row.track.explicit" />
+              </span>
               <span class="track__artist u-clip">{{ row.track.artist }}</span>
             </span>
           </span>
@@ -257,7 +316,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
           type="button"
           :aria-label="t('More for {title}', { title: row.track.title })"
           :title="t('More')"
-          @click.stop="openMenuFromButton($event, row.track)"
+          aria-haspopup="menu"
+          :aria-expanded="menu?.track.id === row.track.id"
+          @click.stop="toggleMenuFromButton($event, row.track)"
         >
           <EllipsisVertical :size="14" :stroke-width="2" />
         </button>
@@ -290,12 +351,14 @@ async function moveFocus(index: number, step: number): Promise<void> {
   </div>
 
   <Teleport to="body">
-    <div
-      v-if="menu"
-      class="row-menu"
-      role="menu"
-      :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
-    >
+    <Transition name="row-menu">
+      <div
+        v-if="menu"
+        ref="menuEl"
+        class="row-menu"
+        role="menu"
+        :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
+      >
       <template v-if="menuStage === 'track'">
         <p class="row-menu__title u-clip">{{ menu.track.title }}</p>
         <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('next')">
@@ -339,8 +402,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
         <button class="row-menu__item row-menu__item--back" type="button" role="menuitem" @click="menuStage = 'track'">
           {{ t('Back') }}
         </button>
-      </template>
-    </div>
+        </template>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -413,9 +477,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
   opacity: 0;
   transform: translateY(-50%);
   transition:
-    opacity 0.16s ease,
-    color 0.16s ease,
-    background 0.16s ease;
+    opacity var(--motion-quick) ease,
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease;
 }
 
 .track-more {
@@ -463,25 +527,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   border-radius: 9px;
   text-align: left;
   color: var(--flux-text-muted);
-  transition: background 0.16s ease;
-  animation: track-in 0.34s var(--flux-ease) both;
-  animation-delay: min(calc(var(--i, 0) * 20ms), 300ms);
-}
-
-/* Scrolling repaints rows; a fade on each new row would look like a flicker. */
-.tracks--virtual .track {
-  animation: none;
-}
-
-@keyframes track-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  transition: background var(--motion-quick) var(--flux-ease);
 }
 
 .track:hover {
@@ -517,39 +563,51 @@ async function moveFocus(index: number, step: number): Promise<void> {
 }
 
 .track__number {
-  transition: opacity 0.14s ease;
+  transition: opacity var(--motion-quick) ease;
 }
 
-.track__eq {
-  transition: opacity 0.14s ease;
-}
-
-.track__play {
+.track__marker {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--flux-text);
-  opacity: 0;
-  transition: opacity 0.14s ease;
+  transition: opacity var(--motion-quick) ease;
 }
 
-.track__play:hover {
-  transform: scale(1.08);
-}
-
-.track:hover .track__number,
-.track--active .track__number {
-  opacity: 0;
-}
-
-.track:hover .track__play,
-.track--active .track__play {
+.track__marker--eq {
   opacity: 1;
 }
 
-.track:hover .track__eq {
+.track__marker--play {
+  color: var(--flux-text);
   opacity: 0;
+}
+
+/* A paused current row keeps its triangle, so play is always available. */
+.track__marker--current {
+  opacity: 1;
+}
+
+.track__marker--pause {
+  color: var(--flux-text);
+  opacity: 0;
+}
+
+.track:hover .track__number {
+  opacity: 0;
+}
+
+.track:hover .track__marker--play {
+  opacity: 1;
+}
+
+/* On the current row, hover swaps the bars for pause, never both. */
+.track:hover .track__marker--eq {
+  opacity: 0;
+}
+
+.track:hover .track__marker--pause {
+  opacity: 1;
 }
 
 .col-title {
@@ -576,7 +634,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: track-art-in 0.35s ease both;
+  animation: track-art-in var(--motion-slow) var(--flux-ease) both;
 }
 
 @keyframes track-art-in {
@@ -596,10 +654,17 @@ async function moveFocus(index: number, step: number): Promise<void> {
 }
 
 .track__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 550;
   color: var(--flux-text);
   letter-spacing: -0.008em;
+}
+
+.track__name {
+  min-width: 0;
 }
 
 .track__artist {
@@ -629,6 +694,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   background: var(--bg-card);
   border: 1px solid var(--border-hairline-strong);
   box-shadow: 0 22px 50px -26px rgba(0, 0, 0, 0.95);
+  transform-origin: top right;
 }
 
 .row-menu__title {

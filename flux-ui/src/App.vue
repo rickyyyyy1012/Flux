@@ -4,15 +4,24 @@ import { RouterView, useRoute } from 'vue-router'
 
 import AppSidebar from '@/components/AppSidebar.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
+import ErrorToast from '@/components/ErrorToast.vue'
 import LyricsFullScreen from '@/components/LyricsFullScreen.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
+import TrayHint from '@/components/TrayHint.vue'
+import UpdateToast from '@/components/UpdateToast.vue'
 import WelcomeGuide from '@/components/WelcomeGuide.vue'
 import { t } from '@/i18n'
+import { startCrossfade } from '@/services/crossfade'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
+import { startScrobbler } from '@/services/listenbrainz'
+import { startMediaSession } from '@/services/mediaSession'
+import { startMiniPlayerBridge } from '@/services/miniPlayer'
 import { startGlobalShortcuts } from '@/services/shortcuts'
+import { startTrayCommands } from '@/services/tray'
+import { startUpdater } from '@/services/updater'
 import { useAuthStore } from '@/stores/auth'
 // Instantiating the store applies the saved theme before the first paint.
 import { useSettingsStore } from '@/stores/settings'
@@ -28,7 +37,13 @@ onMounted(() => {
   void auth.bootstrap()
   startDiscordPresence()
   startListeningTracker()
+  startScrobbler()
   startGlobalShortcuts()
+  startTrayCommands()
+  startMediaSession()
+  startMiniPlayerBridge()
+  startCrossfade()
+  startUpdater()
   // First start only: the guide saves "finished" so it never opens again.
   if (!settings.guideFinished) ui.openGuide()
 })
@@ -62,7 +77,12 @@ watch(
     <PlayerBar />
     <CommandPalette />
     <LyricsFullScreen v-if="ui.lyricsFull" />
-    <WelcomeGuide v-if="ui.guideOpen" />
+    <Transition name="dialog">
+      <WelcomeGuide v-if="ui.guideOpen" />
+    </Transition>
+    <ErrorToast />
+    <UpdateToast />
+    <TrayHint />
 
     <!-- Shortcut feedback for volume, seek, mute and theme changes. -->
     <Transition name="toast">
@@ -120,8 +140,8 @@ watch(
 .toast-enter-active,
 .toast-leave-active {
   transition:
-    opacity 0.18s ease,
-    transform 0.22s var(--flux-ease);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--flux-ease);
 }
 
 .toast-enter-from,

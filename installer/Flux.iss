@@ -3,7 +3,10 @@
 ; The script builds the UI, publishes the host, then compiles this file.
 
 #define MyAppName "Flux"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
+; Must match App.AppUserModelId in Flux.Host, so Windows ties the shortcut,
+; the running process and the media card to one app identity.
+#define MyAppUserModelId "Flux.Music.Player"
 #define MyAppPublisher "Flux"
 #define MyAppExeName "Flux.exe"
 
@@ -44,8 +47,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Flux"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\Flux"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\Flux"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "{#MyAppUserModelId}"
+Name: "{autodesktop}\Flux"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; AppUserModelID: "{#MyAppUserModelId}"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,Flux}"; Flags: nowait postinstall skipifsilent

@@ -160,6 +160,8 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : t('Sign in was cancelled.')
       status.value = music.isConfigured ? 'signed-out' : 'unavailable'
+      // The reason is a short app message, never a token or an account detail.
+      if (isHost) postToHost('auth:signInFailed', { reason: error.value })
     } finally {
       signingIn.value = false
     }

@@ -9,7 +9,7 @@ import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
 import type { CommandItem, CommandKind } from '@/utils/commandSearch'
-import { searchCommands } from '@/utils/commandSearch'
+import { buildCommandIndex, searchIndex } from '@/utils/commandSearch'
 
 const ui = useUiStore()
 const library = useLibraryStore()
@@ -21,7 +21,9 @@ const query = ref('')
 const activeIndex = ref(0)
 const input = ref<HTMLInputElement | null>(null)
 
-const results = computed(() => searchCommands(query.value, library.playlists))
+// Build the index only when the library changes, not on every key press.
+const commandIndex = computed(() => buildCommandIndex(library.playlists))
+const results = computed(() => searchIndex(commandIndex.value, query.value))
 const rows = computed(() => {
   let index = 0
   return results.value.groups.map((group) => ({
@@ -339,8 +341,8 @@ async function run(item: CommandItem): Promise<void> {
   text-align: left;
   color: var(--text-muted);
   transition:
-    background 0.14s ease,
-    color 0.14s ease;
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
 }
 
 .row--active {
@@ -458,12 +460,12 @@ async function run(item: CommandItem): Promise<void> {
 
 .palette-enter-active,
 .palette-leave-active {
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-base) ease;
 }
 
 .palette-enter-active .palette__dialog,
 .palette-leave-active .palette__dialog {
-  transition: transform 0.2s var(--flux-ease);
+  transition: transform var(--motion-base) var(--flux-ease);
 }
 
 .palette-enter-from,

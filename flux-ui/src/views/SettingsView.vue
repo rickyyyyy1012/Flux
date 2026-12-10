@@ -1,20 +1,47 @@
 <script setup lang="ts">
-import { Check, RefreshCw, ShieldCheck, Sparkles, LogOut, Trash2 } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import {
+  Check,
+  ClipboardCopy,
+  FolderOpen,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  LogOut,
+  Trash2,
+} from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import AccentPicker from '@/components/AccentPicker.vue'
 import FluxMark from '@/components/FluxMark.vue'
 import SpringToggle from '@/components/SpringToggle.vue'
 import { LOCALES, t } from '@/i18n'
-import { requestAppInfo, type AppInfo } from '@/services/ipc'
+import { copyDiagnostics, openLogFolder } from '@/services/errors'
+import {
+  requestAppInfo,
+  requestDiagnostics,
+  requestWindowSettings,
+  setWindowSetting,
+  type AppInfo,
+  type Diagnostics,
+  type WindowSettingKey,
+  type WindowSettings,
+} from '@/services/ipc'
+import { scrobbler, testConnection } from '@/services/listenbrainz'
 import { music } from '@/services/musickit'
 import { SHORTCUTS } from '@/services/shortcuts'
+import { checkForUpdates, updater } from '@/services/updater'
 import pkg from '../../package.json'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useListeningStore } from '@/stores/listening'
 import { useUiStore } from '@/stores/ui'
-import { THEMES, useSettingsStore, type CoverSize } from '@/stores/settings'
+import {
+  CROSSFADE_OPTIONS,
+  LISTENBRAINZ_DEFAULT_SERVER,
+  THEMES,
+  useSettingsStore,
+  type CoverSize,
+} from '@/stores/settings'
 
 const settings = useSettingsStore()
 const auth = useAuthStore()
@@ -27,11 +54,41 @@ const confirmingClear = ref(false)
 const listenFeedback = ref<string | null>(null)
 const feedback = ref<string | null>(null)
 const appInfo = ref<AppInfo | null>(null)
+const diagnostics = ref<Diagnostics | null>(null)
+const diagnosticsFeedback = ref<string | null>(null)
+const windowSettings = ref<WindowSettings | null>(null)
 let feedbackTimer: number | undefined
+let diagnosticsTimer: number | undefined
 
 onMounted(async () => {
   appInfo.value = await requestAppInfo()
+  diagnostics.value = await requestDiagnostics()
+  // Read the real Windows state, so a manual change is never hidden.
+  windowSettings.value = await requestWindowSettings()
 })
+
+onBeforeUnmount(() => {
+  window.clearTimeout(feedbackTimer)
+  window.clearTimeout(diagnosticsTimer)
+})
+
+async function updateWindowSetting(key: WindowSettingKey, value: boolean): Promise<void> {
+  const next = await setWindowSetting(key, value)
+  if (next) windowSettings.value = next
+}
+
+function openLogs(): void {
+  openLogFolder()
+}
+
+async function copyLogs(): Promise<void> {
+  const copied = await copyDiagnostics()
+  diagnosticsFeedback.value = t(
+    copied ? 'Diagnostics copied.' : 'Could not copy the diagnostics.',
+  )
+  window.clearTimeout(diagnosticsTimer)
+  diagnosticsTimer = window.setTimeout(() => (diagnosticsFeedback.value = null), 3200)
+}
 
 function dependency(name: string): string {
   const version = (pkg.dependencies as Record<string, string>)[name] ?? ''
@@ -65,6 +122,73 @@ const tokenStatus = computed(() => {
   if (!auth.isSignedIn) return t('Signed out')
   return music.userToken ? t('Session active') : t('Session pending')
 })
+
+const updateFeedback = computed(() => {
+  if (updater.error) return updater.error
+  if (!updater.feedback) return null
+  return t(updater.feedback.key, updater.feedback.params)
+})
+
+const tokenEditing = ref(false)
+const tokenDraft = ref('')
+
+const maskedToken = computed(() => {
+  const token = settings.listenbrainzToken
+  return token ? `••••••••••••${token.slice(-4)}` : ''
+})
+
+const listenbrainzHint = computed(() => {
+  if (!settings.listenbrainzToken) return t('No token yet.')
+  if (scrobbler.phase === 'checking') return t('Checking the token…')
+  if (scrobbler.phase === 'error' && scrobbler.message) return scrobbler.message
+  if (settings.listenbrainzUsername) {
+    return t('Connected as {name}', { name: settings.listenbrainzUsername })
+  }
+  return t('Token saved. Test the connection.')
+})
+
+function editToken(): void {
+  tokenDraft.value = settings.listenbrainzToken ?? ''
+  tokenEditing.value = true
+}
+
+function cancelToken(): void {
+  tokenEditing.value = false
+  tokenDraft.value = ''
+}
+
+function saveToken(): void {
+  const token = tokenDraft.value.trim()
+  if (!token) return
+  settings.listenbrainzToken = token
+  settings.listenbrainzUsername = null
+  scrobbler.username = null
+  scrobbler.message = null
+  tokenEditing.value = false
+  tokenDraft.value = ''
+  void testConnection()
+}
+
+function normalizeServerField(): void {
+  const text = settings.listenbrainzServer.trim().replace(/\/+$/, '')
+  settings.listenbrainzServer = /^https?:\/\//i.test(text)
+    ? text
+    : LISTENBRAINZ_DEFAULT_SERVER
+}
+
+const crossfadeIndex = computed(() => {
+  const at = CROSSFADE_OPTIONS.indexOf(settings.crossfadeSeconds)
+  return at < 0 ? 0 : at
+})
+const crossfadeLabel = computed(() =>
+  settings.crossfadeSeconds === 0 ? t('Off') : `${settings.crossfadeSeconds} s`,
+)
+
+function onCrossfadeInput(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const seconds = CROSSFADE_OPTIONS[Number(input.value)]
+  if (typeof seconds === 'number') settings.crossfadeSeconds = seconds
+}
 
 const resolutionOptions: { value: CoverSize; label: string; hint: string }[] = [
   { value: 200, label: 'Standard', hint: '200 px' },
@@ -184,10 +308,39 @@ async function refreshLibrary(): Promise<void> {
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">{{ t('Gapless Queue Preload') }}</p>
-            <p class="row__hint">{{ t('Send the whole playlist to the player so the next song is ready.') }}</p>
+            <p class="row__title">{{ t('Gapless playback') }}</p>
+            <p class="row__hint">
+              {{ t('The next song starts straight from the music queue, with no reload.') }}
+            </p>
           </div>
-          <SpringToggle v-model="settings.gaplessPreload" :label="t('Gapless Queue Preload')" />
+          <SpringToggle v-model="settings.gaplessPlayback" :label="t('Gapless playback')" />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Crossfade') }}</p>
+            <p class="row__hint">
+              {{
+                t(
+                  'Fades the current song out and the next one in. One player cannot play two songs at once.',
+                )
+              }}
+            </p>
+          </div>
+          <div class="crossfade">
+            <input
+              class="crossfade__range"
+              type="range"
+              min="0"
+              max="5"
+              step="1"
+              :value="crossfadeIndex"
+              :aria-label="t('Crossfade')"
+              :aria-valuetext="crossfadeLabel"
+              @input="onCrossfadeInput"
+            />
+            <span class="crossfade__value">{{ crossfadeLabel }}</span>
+          </div>
         </div>
 
         <div class="row">
@@ -221,6 +374,116 @@ async function refreshLibrary(): Promise<void> {
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>{{ t('Scrobbling') }}</h2>
+        <p>{{ t('Send the tracks you play to ListenBrainz.') }}</p>
+      </div>
+
+      <p class="lb__title">{{ t('ListenBrainz') }}</p>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('User token') }}</p>
+            <p class="row__hint">
+              {{ t('Copy it from your ListenBrainz profile settings. It stays on this device.') }}
+            </p>
+          </div>
+          <div class="lb__secret">
+            <template v-if="settings.listenbrainzToken && !tokenEditing">
+              <code class="lb__masked">{{ maskedToken }}</code>
+              <button class="lb__button" type="button" @click="editToken">
+                {{ t('Replace') }}
+              </button>
+            </template>
+            <template v-else>
+              <input
+                v-model="tokenDraft"
+                class="lb__input"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                :placeholder="t('Paste your token')"
+                :aria-label="t('User token')"
+                @keydown.enter="saveToken"
+              />
+              <button
+                class="lb__button lb__button--accent"
+                type="button"
+                :disabled="!tokenDraft.trim()"
+                @click="saveToken"
+              >
+                {{ t('Save') }}
+              </button>
+              <button
+                v-if="settings.listenbrainzToken"
+                class="lb__button"
+                type="button"
+                @click="cancelToken"
+              >
+                {{ t('Cancel') }}
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Server') }}</p>
+            <p class="row__hint">
+              {{ t('The public ListenBrainz API. Change it only for your own server.') }}
+            </p>
+          </div>
+          <input
+            v-model="settings.listenbrainzServer"
+            class="lb__input lb__input--server"
+            type="url"
+            spellcheck="false"
+            :aria-label="t('Server')"
+            @blur="normalizeServerField"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Connection') }}</p>
+            <p class="row__hint">{{ listenbrainzHint }}</p>
+          </div>
+          <button
+            class="lb__button"
+            type="button"
+            :disabled="!settings.listenbrainzToken || scrobbler.phase === 'checking'"
+            @click="testConnection"
+          >
+            {{ scrobbler.phase === 'checking' ? t('Checking…') : t('Test connection') }}
+          </button>
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Scrobble to ListenBrainz') }}</p>
+            <p class="row__hint">
+              {{ t('Send a now playing event and one listen for each track you play.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.listenbrainzScrobbling"
+            :disabled="!settings.listenbrainzToken"
+            :label="t('Scrobble to ListenBrainz')"
+          />
+        </div>
+      </div>
+
+      <p v-if="settings.listenbrainzQueue.length" class="lb__queue">
+        {{
+          t('{count} listens are waiting to be sent.', {
+            count: settings.listenbrainzQueue.length,
+          })
+        }}
+      </p>
     </section>
 
     <section class="panel">
@@ -276,6 +539,88 @@ async function refreshLibrary(): Promise<void> {
 
     <section class="panel">
       <div class="panel__head">
+        <h2>{{ t('Window and startup') }}</h2>
+        <p>{{ t('How Flux closes and how it opens with Windows.') }}</p>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Close to tray') }}</p>
+            <p class="row__hint">
+              {{ t('The X button hides Flux in the tray instead of quitting.') }}
+            </p>
+          </div>
+          <SpringToggle
+            :model-value="windowSettings?.closeToTray ?? false"
+            :label="t('Close to tray')"
+            :disabled="!windowSettings"
+            @update:model-value="updateWindowSetting('closeToTray', $event)"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Start Flux when Windows starts') }}</p>
+            <p class="row__hint">
+              {{ t('Flux opens after you sign in to Windows. No admin rights are needed.') }}
+            </p>
+          </div>
+          <SpringToggle
+            :model-value="windowSettings?.startWithWindows ?? false"
+            :label="t('Start Flux when Windows starts')"
+            :disabled="!windowSettings"
+            @update:model-value="updateWindowSetting('startWithWindows', $event)"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Start minimised') }}</p>
+            <p class="row__hint">{{ t('Only used when Flux starts with Windows.') }}</p>
+          </div>
+          <SpringToggle
+            :model-value="windowSettings?.startMinimized ?? false"
+            :label="t('Start minimised')"
+            :disabled="!windowSettings || !windowSettings.startWithWindows"
+            @update:model-value="updateWindowSetting('startMinimized', $event)"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Show in Windows media controls') }}</p>
+            <p class="row__hint">
+              {{ t('Off stops volume keys and the lock screen from controlling Flux.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.showMediaControls"
+            :label="t('Show in Windows media controls')"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Mini player') }}</p>
+            <p class="row__hint">
+              {{
+                t(
+                  'A small player that stays on top of other windows. Press Ctrl+Shift+M to show or hide it.',
+                )
+              }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.miniAlwaysOnTop"
+            :label="t('Mini player stays on top')"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
         <h2>{{ t('Library & Cache') }}</h2>
         <p>{{ t('Cached tracks make replays instant. Clear them when your library changes.') }}</p>
       </div>
@@ -319,6 +664,50 @@ async function refreshLibrary(): Promise<void> {
         </button>
         <Transition name="fade">
           <p v-if="listenFeedback" class="action__feedback">{{ listenFeedback }}</p>
+        </Transition>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>{{ t('Privacy and diagnostics') }}</h2>
+        <p>{{ t('Find and report problems. Logs stay on this computer.') }}</p>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Send anonymous error reports') }}</p>
+            <p class="row__hint">
+              {{ t('When off, no error report is sent to the host and no error notice appears. The local log still works.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.errorReports"
+            :label="t('Send anonymous error reports')"
+          />
+        </div>
+      </div>
+
+      <div class="diagnostics">
+        <div class="diagnostics__copy">
+          <p class="row__title">{{ t('Log folder') }}</p>
+          <p class="diagnostics__path" :title="diagnostics?.logPath">
+            {{ diagnostics?.logPath ?? t('Loading…') }}
+          </p>
+        </div>
+        <div class="diagnostics__actions">
+          <button class="action__button" type="button" @click="openLogs">
+            <FolderOpen :size="14" :stroke-width="2" />
+            <span>{{ t('Open log folder') }}</span>
+          </button>
+          <button class="action__button" type="button" @click="copyLogs">
+            <ClipboardCopy :size="14" :stroke-width="2" />
+            <span>{{ t('Copy diagnostics') }}</span>
+          </button>
+        </div>
+        <Transition name="fade">
+          <p v-if="diagnosticsFeedback" class="action__feedback">{{ diagnosticsFeedback }}</p>
         </Transition>
       </div>
     </section>
@@ -385,7 +774,9 @@ async function refreshLibrary(): Promise<void> {
           <FluxMark :size="20" />
         </span>
         <div class="about__brand-copy">
-          <p class="about__name">Flux v1</p>
+          <p class="about__name">
+            Flux v{{ appInfo?.version ?? '—' }}
+          </p>
           <p class="about__sub">{{ t('Apple Music desktop client') }}</p>
         </div>
       </div>
@@ -395,6 +786,42 @@ async function refreshLibrary(): Promise<void> {
           <span class="about__label">{{ component.name }}</span>
           <span class="about__value">{{ component.version }}</span>
         </div>
+      </div>
+
+      <div class="about__update">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Check for updates automatically') }}</p>
+            <p class="row__hint">
+              {{ t('Looks for a new version at startup and every six hours.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.autoUpdateCheck"
+            :label="t('Check for updates automatically')"
+          />
+        </div>
+
+        <div class="about__actions">
+          <div class="about__version">
+            <span class="about__label">{{ t('Current version') }}</span>
+            <span class="about__value">v{{ appInfo?.version ?? '—' }}</span>
+          </div>
+          <button
+            class="about__check"
+            type="button"
+            :disabled="
+              updater.phase === 'checking' ||
+              updater.phase === 'downloading' ||
+              updater.phase === 'installing'
+            "
+            @click="checkForUpdates(true)"
+          >
+            {{ updater.phase === 'checking' ? t('Checking…') : t('Check for updates') }}
+          </button>
+        </div>
+
+        <p v-if="updateFeedback" class="about__feedback">{{ updateFeedback }}</p>
       </div>
     </section>
   </section>
@@ -407,7 +834,7 @@ async function refreshLibrary(): Promise<void> {
   gap: 18px;
   padding: 36px 40px 52px;
   max-width: 1040px;
-  animation: settings-in 0.4s var(--flux-ease) both;
+  animation: settings-in var(--motion-base) var(--flux-ease) both;
 }
 
 @keyframes settings-in {
@@ -446,19 +873,19 @@ async function refreshLibrary(): Promise<void> {
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.012));
   border: 1px solid var(--border-hairline);
-  animation: panel-in 0.45s var(--flux-ease) both;
+  animation: panel-in var(--motion-base) var(--flux-ease) both;
 }
 
 .panel:nth-of-type(2) {
-  animation-delay: 40ms;
+  animation-delay: 30ms;
 }
 
 .panel:nth-of-type(3) {
-  animation-delay: 80ms;
+  animation-delay: 60ms;
 }
 
 .panel:nth-of-type(4) {
-  animation-delay: 120ms;
+  animation-delay: 90ms;
 }
 
 @keyframes panel-in {
@@ -502,12 +929,12 @@ async function refreshLibrary(): Promise<void> {
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid var(--border-hairline);
   transition:
-    transform 0.24s var(--flux-ease),
-    border-color 0.2s ease,
-    background 0.2s ease,
-    box-shadow 0.24s ease;
-  animation: theme-in 0.4s var(--flux-ease) both;
-  animation-delay: min(calc(var(--i) * 26ms), 240ms);
+    transform var(--motion-base) var(--flux-ease),
+    border-color var(--motion-base) ease,
+    background var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
+  animation: theme-in var(--motion-base) var(--flux-ease) both;
+  animation-delay: min(calc(var(--i) * 20ms), 120ms);
 }
 
 @keyframes theme-in {
@@ -648,6 +1075,118 @@ async function refreshLibrary(): Promise<void> {
   color: var(--text-dim);
 }
 
+/* ListenBrainz */
+.lb__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.lb__secret {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lb__masked {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
+}
+
+.lb__input {
+  width: 230px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
+}
+
+.lb__input--server {
+  width: 280px;
+}
+
+.lb__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lb__button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition:
+    background var(--motion-quick) ease,
+    color var(--motion-quick) ease;
+}
+
+.lb__button:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.lb__button--accent {
+  color: #fff;
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.lb__button--accent:hover:not(:disabled) {
+  color: #fff;
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.lb__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lb__queue {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Crossfade slider: Off, 2, 4, 6, 8, 12 seconds */
+.crossfade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 210px;
+}
+
+.crossfade__range {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.crossfade__value {
+  width: 34px;
+  flex: 0 0 34px;
+  text-align: right;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
 /* Segmented control */
 .segmented {
   display: flex;
@@ -669,8 +1208,8 @@ async function refreshLibrary(): Promise<void> {
   font-weight: 550;
   color: var(--text-muted);
   transition:
-    background 0.2s ease,
-    color 0.2s ease;
+    background var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 
 .segmented__item:hover {
@@ -709,9 +1248,9 @@ async function refreshLibrary(): Promise<void> {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid var(--border-hairline-strong);
   transition:
-    transform 0.2s var(--flux-ease),
-    background 0.2s ease,
-    opacity 0.2s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) ease,
+    opacity var(--motion-base) ease;
 }
 
 .action__button:hover:not(:disabled) {
@@ -805,6 +1344,35 @@ async function refreshLibrary(): Promise<void> {
   color: var(--text-muted);
 }
 
+/* Privacy and diagnostics */
+.diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.diagnostics__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.diagnostics__path {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.diagnostics__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* Account */
 .account {
   display: grid;
@@ -861,9 +1429,9 @@ async function refreshLibrary(): Promise<void> {
   font-size: 12px;
   font-weight: 600;
   transition:
-    transform 0.2s var(--flux-ease),
-    background 0.2s ease,
-    filter 0.2s ease;
+    transform var(--motion-base) var(--flux-ease),
+    background var(--motion-base) ease,
+    filter var(--motion-base) ease;
 }
 
 .signout {
@@ -902,6 +1470,58 @@ async function refreshLibrary(): Promise<void> {
 }
 
 /* About */
+.about__update {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.about__update .row {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 14px;
+}
+
+.about__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.about__version {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.about__check {
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition:
+    background var(--motion-quick) ease,
+    border-color var(--motion-quick) ease;
+}
+
+.about__check:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.about__check:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.about__feedback {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
 .about__brand {
   display: flex;
   align-items: center;

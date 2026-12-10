@@ -118,9 +118,9 @@ function onEscape(event: KeyboardEvent): void {
   border-radius: 6px;
   color: var(--flux-text-muted);
   transition:
-    color 0.14s ease,
-    background 0.14s ease,
-    opacity 0.14s ease;
+    color var(--motion-quick) ease,
+    background var(--motion-quick) ease,
+    opacity var(--motion-quick) ease;
 }
 
 .name-input__btn:hover:not(:disabled) {

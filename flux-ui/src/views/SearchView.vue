@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
+import ExplicitBadge from '@/components/ExplicitBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -163,7 +164,10 @@ function playTrack(track: Track): void {
               />
             </span>
             <span class="hit__text">
-              <span class="hit__title u-clip">{{ track.title }}</span>
+              <span class="hit__title">
+                <span class="hit__name u-clip">{{ track.title }}</span>
+                <ExplicitBadge v-if="track.explicit" />
+              </span>
               <span class="hit__sub u-clip">{{ track.artist }} · {{ track.album }}</span>
             </span>
           </button>
@@ -204,8 +208,8 @@ function playTrack(track: Track): void {
   background: var(--flux-card);
   border: 1px solid var(--flux-hairline);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
 }
 
 .field:focus-within {
@@ -305,7 +309,7 @@ function playTrack(track: Track): void {
   padding: 8px 12px;
   border-radius: 9px;
   text-align: left;
-  transition: background 0.16s ease;
+  transition: background var(--motion-quick) ease;
 }
 
 .hit:hover {
@@ -326,7 +330,7 @@ function playTrack(track: Track): void {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: hit-in 0.35s ease both;
+  animation: hit-in var(--motion-quick) var(--flux-ease) both;
 }
 
 @keyframes hit-in {
@@ -347,8 +351,15 @@ function playTrack(track: Track): void {
 }
 
 .hit__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-size: 13px;
   font-weight: 550;
+}
+
+.hit__name {
+  min-width: 0;
 }
 
 .hit__sub {
