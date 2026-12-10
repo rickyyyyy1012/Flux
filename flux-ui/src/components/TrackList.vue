@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Disc3, Play } from 'lucide-vue-next'
+import { Disc3, Heart, Play } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
@@ -55,6 +55,10 @@ const rowEntries = computed(() => {
 
 function isActive(track: Track): boolean {
   return activeId.value === track.id
+}
+
+function likeLabel(track: Track): string {
+  return settings.isLiked(track) ? 'Remove like' : 'Like song'
 }
 
 function onPlay(index: number): void {
@@ -158,6 +162,23 @@ async function moveFocus(index: number, step: number): Promise<void> {
             <span class="track__duration">{{ formatDuration(row.track.durationMs) }}</span>
           </span>
         </button>
+
+        <!-- Its own button, so the row button keeps valid markup. -->
+        <button
+          class="track-like"
+          :class="{ 'track-like--on': settings.isLiked(row.track) }"
+          type="button"
+          :aria-label="likeLabel(row.track)"
+          :aria-pressed="settings.isLiked(row.track)"
+          :title="likeLabel(row.track)"
+          @click="settings.toggleLike(row.track)"
+        >
+          <Heart
+            :size="13"
+            :stroke-width="2"
+            :fill="settings.isLiked(row.track) ? 'currentColor' : 'none'"
+          />
+        </button>
       </div>
 
       <div
@@ -195,7 +216,8 @@ async function moveFocus(index: number, step: number): Promise<void> {
   top: 0;
   z-index: 2;
   height: 32px;
-  padding: 0 12px;
+  /* The right padding leaves room for the heart, as each row does. */
+  padding: 0 46px 0 12px;
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.12em;
@@ -218,15 +240,56 @@ async function moveFocus(index: number, step: number): Promise<void> {
 
 /* Fixed height, so the spacers can stand in for the rows that are not drawn. */
 .track-item {
+  position: relative;
   height: 54px;
   flex: 0 0 54px;
+}
+
+/* Sits in the space the row leaves free, so no nested buttons are needed. */
+.track-like {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--flux-text-dim);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity 0.16s ease,
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.track-item:hover .track-like,
+.track-item:focus-within .track-like,
+.track-like--on {
+  opacity: 1;
+}
+
+.track-like:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.track-like--on {
+  color: var(--flux-accent);
+}
+
+.track-like:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .track {
   position: relative;
   width: 100%;
   height: 54px;
-  padding: 0 12px;
+  padding: 0 46px 0 12px;
   border-radius: 9px;
   text-align: left;
   color: var(--flux-text-muted);
