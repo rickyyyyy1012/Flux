@@ -238,7 +238,7 @@ async function refreshLibrary(): Promise<void> {
         </div>
         <div class="account__item">
           <span class="account__label">Signed in as</span>
-          <span class="account__value">{{ auth.displayName }}</span>
+          <span class="account__value">{{ auth.displayLabel }}</span>
         </div>
       </div>
 
