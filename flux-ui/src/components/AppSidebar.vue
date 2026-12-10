@@ -2,23 +2,67 @@
 import {
   AudioLines,
   ChartColumn,
+  EllipsisVertical,
   Heart,
   Home,
   Library,
   LogOut,
+  Plus,
   Search,
   Settings2,
 } from 'lucide-vue-next'
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import FluxMark from './FluxMark.vue'
+import InlineNameInput from './InlineNameInput.vue'
+import PlaylistMenu from './PlaylistMenu.vue'
+import type { Playlist } from '@/types'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
+import { useUiStore } from '@/stores/ui'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 const library = useLibraryStore()
+const ui = useUiStore()
+
+/** The new-playlist field, the inline rename and the open menu. */
+const creating = ref(false)
+const renamingId = ref<string | null>(null)
+const menu = ref<{ playlist: Playlist; x: number; y: number } | null>(null)
+
+function createPlaylist(name: string): void {
+  creating.value = false
+  const playlist = library.createPlaylist(name)
+  ui.showToast(`Created “${playlist.name}”`)
+  void router.push(`/playlist/${playlist.id}`)
+}
+
+function openMenu(event: MouseEvent, playlist: Playlist): void {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  menu.value = { playlist, x: rect.left, y: rect.bottom + 4 }
+}
+
+function startRename(playlist: Playlist): void {
+  menu.value = null
+  renamingId.value = playlist.id
+}
+
+function finishRename(playlist: Playlist, name: string): void {
+  renamingId.value = null
+  if (!library.renamePlaylist(playlist.id, name)) return
+  ui.showToast(`Renamed to “${name.trim()}”`)
+}
+
+function deletePlaylist(playlist: Playlist): void {
+  menu.value = null
+  const wasActive = activePlaylistId.value === playlist.id
+  library.deletePlaylist(playlist.id)
+  ui.showToast(`Deleted “${playlist.name}”`)
+  if (wasActive) void router.push('/')
+}
 
 const navItems = [
   { label: 'Home', to: '/', icon: Home },
@@ -62,22 +106,57 @@ function isActive(path: string): boolean {
     <div class="sidebar__section">
       <p class="eyebrow sidebar__heading">Playlists</p>
 
+      <InlineNameInput
+        v-if="creating"
+        label="New playlist name"
+        placeholder="Playlist name"
+        compact
+        @save="createPlaylist"
+        @cancel="creating = false"
+      />
+      <button v-else class="sidebar__new" type="button" @click="creating = true">
+        <Plus :size="12" :stroke-width="2.4" />
+        <span>New playlist</span>
+      </button>
+
       <p v-if="library.loading && !library.playlists.length" class="sidebar__hint">Loading…</p>
       <p v-else-if="!library.playlists.length" class="sidebar__hint">
         {{ auth.isSignedIn ? 'No playlists yet' : 'Sign in to see playlists' }}
       </p>
 
       <div v-else class="sidebar__playlists">
-        <RouterLink
-          v-for="playlist in library.playlists"
-          :key="playlist.id"
-          :to="`/playlist/${playlist.id}`"
-          class="playlist-link"
-          :class="{ 'playlist-link--active': activePlaylistId === playlist.id }"
-        >
-          <span class="playlist-link__dot" :style="{ background: `hsl(${playlist.hue} 72% 52%)` }" />
-          <span class="u-clip">{{ playlist.name }}</span>
-        </RouterLink>
+        <div v-for="playlist in library.playlists" :key="playlist.id" class="playlist-row">
+          <InlineNameInput
+            v-if="renamingId === playlist.id"
+            :value="playlist.name"
+            label="Playlist name"
+            compact
+            @save="(name) => finishRename(playlist, name)"
+            @cancel="renamingId = null"
+          />
+          <template v-else>
+            <RouterLink
+              :to="`/playlist/${playlist.id}`"
+              class="playlist-link"
+              :class="{ 'playlist-link--active': activePlaylistId === playlist.id }"
+            >
+              <span
+                class="playlist-link__dot"
+                :style="{ background: `hsl(${playlist.hue} 72% 52%)` }"
+              />
+              <span class="u-clip">{{ playlist.name }}</span>
+            </RouterLink>
+            <button
+              class="playlist-row__more"
+              type="button"
+              :aria-label="`More for ${playlist.name}`"
+              title="More"
+              @click.stop="openMenu($event, playlist)"
+            >
+              <EllipsisVertical :size="13" :stroke-width="2" />
+            </button>
+          </template>
+        </div>
       </div>
     </div>
 
@@ -120,6 +199,16 @@ function isActive(path: string): boolean {
       </div>
     </div>
   </aside>
+
+  <PlaylistMenu
+    v-if="menu"
+    :playlist="menu.playlist"
+    :x="menu.x"
+    :y="menu.y"
+    @rename="startRename(menu.playlist)"
+    @delete="deletePlaylist(menu.playlist)"
+    @close="menu = null"
+  />
 </template>
 
 <style scoped>
@@ -227,6 +316,35 @@ function isActive(path: string): boolean {
   color: var(--flux-text-dim);
 }
 
+.sidebar__new {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--flux-text-dim);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--flux-hairline);
+  transition:
+    color 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.sidebar__new:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--border-hairline-strong);
+}
+
+.sidebar__new:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
+}
+
 .sidebar__playlists {
   display: flex;
   flex-direction: column;
@@ -237,11 +355,49 @@ function isActive(path: string): boolean {
   mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
 }
 
+.playlist-row {
+  position: relative;
+}
+
+.playlist-row__more {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--flux-text-dim);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity 0.14s ease,
+    color 0.14s ease,
+    background 0.14s ease;
+}
+
+.playlist-row:hover .playlist-row__more,
+.playlist-row:focus-within .playlist-row__more {
+  opacity: 1;
+}
+
+.playlist-row__more:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.playlist-row__more:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
+}
+
 .playlist-link {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 10px;
+  padding: 7px 26px 7px 10px;
   border-radius: 7px;
   font-size: 12.5px;
   color: var(--flux-text-muted);

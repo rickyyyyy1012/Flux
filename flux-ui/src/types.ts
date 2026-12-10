@@ -30,6 +30,8 @@ export interface Playlist {
   tracksLoaded?: boolean
   /** Library playlists use /v1/me/library paths; catalogue results use /v1/catalog. */
   isLibrary?: boolean
+  /** Made in Flux and saved in this browser; Apple has no copy of it. */
+  isLocal?: boolean
 }
 
 export interface PlaylistSearchResults {

@@ -3,8 +3,9 @@ import { Disc3, EllipsisVertical, Heart, Play } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
-import type { Track } from '@/types'
+import type { Playlist, Track } from '@/types'
 import { useVirtualRows } from '@/composables/useVirtualRows'
+import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -16,6 +17,8 @@ const props = defineProps<{
   showAlbum?: boolean
   /** Playlist position per row (zero-based); omitted rows count 1, 2, 3… */
   positions?: number[]
+  /** Set on a playlist page, so a row can be taken out of that playlist. */
+  playlist?: Playlist | null
 }>()
 
 const emit = defineEmits<{ play: [index: number] }>()
@@ -23,9 +26,12 @@ const emit = defineEmits<{ play: [index: number] }>()
 const player = usePlayerStore()
 const settings = useSettingsStore()
 const ui = useUiStore()
+const library = useLibraryStore()
 
-/** The row menu: "Play next" and "Add to queue" for one song. */
+/** The row menu: the queue, playlist and remove items for one song. */
 const menu = ref<{ x: number; y: number; track: Track } | null>(null)
+/** "track" shows the actions; "playlists" shows the list to add the song to. */
+const menuStage = ref<'track' | 'playlists'>('track')
 
 /** Above this many rows the list only draws what is on screen. */
 const VIRTUAL_THRESHOLD = 60
@@ -67,9 +73,10 @@ function likeLabel(track: Track): string {
 }
 
 function clampMenu(x: number, y: number, track: Track): void {
+  menuStage.value = 'track'
   menu.value = {
-    x: Math.min(x, window.innerWidth - 196),
-    y: Math.min(y, window.innerHeight - 112),
+    x: Math.min(x, window.innerWidth - 216),
+    y: Math.min(y, window.innerHeight - 212),
     track,
   }
 }
@@ -95,6 +102,24 @@ function runMenu(mode: 'next' | 'queue'): void {
   }
   player.addToQueue(track)
   ui.showToast('Added to queue')
+}
+
+function addToPlaylist(target: Playlist): void {
+  const track = menu.value?.track
+  menu.value = null
+  if (!track) return
+  if (!library.addTrackToPlaylist(target.id, track)) return
+  ui.showToast(`Added to “${target.name}”`)
+}
+
+/** Only a playlist page offers this, and only for an editable playlist. */
+function removeFromPlaylist(): void {
+  const track = menu.value?.track
+  const playlist = props.playlist
+  menu.value = null
+  if (!track || !playlist) return
+  if (!library.removeTrackFromPlaylist(playlist.id, track.id)) return
+  ui.showToast(`Removed from “${playlist.name}”`)
 }
 
 /** A click anywhere else, Esc or a scroll closes the menu. */
@@ -270,13 +295,50 @@ async function moveFocus(index: number, step: number): Promise<void> {
       role="menu"
       :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
     >
-      <p class="row-menu__title u-clip">{{ menu.track.title }}</p>
-      <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('next')">
-        Play next
-      </button>
-      <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('queue')">
-        Add to queue
-      </button>
+      <template v-if="menuStage === 'track'">
+        <p class="row-menu__title u-clip">{{ menu.track.title }}</p>
+        <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('next')">
+          Play next
+        </button>
+        <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('queue')">
+          Add to queue
+        </button>
+        <button
+          v-if="library.editablePlaylists.length"
+          class="row-menu__item"
+          type="button"
+          role="menuitem"
+          @click="menuStage = 'playlists'"
+        >
+          Add to playlist…
+        </button>
+        <button
+          v-if="playlist && library.isEditable(playlist)"
+          class="row-menu__item row-menu__item--remove"
+          type="button"
+          role="menuitem"
+          @click="removeFromPlaylist"
+        >
+          Remove from this playlist
+        </button>
+      </template>
+
+      <template v-else>
+        <p class="row-menu__title">Add to playlist</p>
+        <button
+          v-for="target in library.editablePlaylists"
+          :key="target.id"
+          class="row-menu__item u-clip"
+          type="button"
+          role="menuitem"
+          @click="addToPlaylist(target)"
+        >
+          {{ target.name }}
+        </button>
+        <button class="row-menu__item row-menu__item--back" type="button" role="menuitem" @click="menuStage = 'track'">
+          Back
+        </button>
+      </template>
     </div>
   </Teleport>
 </template>
@@ -558,7 +620,9 @@ async function moveFocus(index: number, step: number): Promise<void> {
 .row-menu {
   position: fixed;
   z-index: 70;
-  width: 184px;
+  width: 204px;
+  max-height: 320px;
+  overflow-y: auto;
   padding: 4px;
   border-radius: 10px;
   background: var(--bg-card);
@@ -587,6 +651,16 @@ async function moveFocus(index: number, step: number): Promise<void> {
 
 .row-menu__item:hover {
   background: rgba(255, 255, 255, 0.08);
+}
+
+.row-menu__item--remove {
+  color: #ff9aa6;
+}
+
+.row-menu__item--back {
+  color: var(--flux-text-dim);
+  border-top: 1px solid var(--flux-hairline);
+  border-radius: 0 0 7px 7px;
 }
 
 .row-menu__item:focus-visible {
