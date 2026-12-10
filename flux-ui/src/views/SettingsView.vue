@@ -367,6 +367,19 @@ async function refreshLibrary(): Promise<void> {
             @update:model-value="updateWindowSetting('startMinimized', $event)"
           />
         </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Show in Windows media controls') }}</p>
+            <p class="row__hint">
+              {{ t('Off stops volume keys and the lock screen from controlling Flux.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.showMediaControls"
+            :label="t('Show in Windows media controls')"
+          />
+        </div>
       </div>
     </section>
 

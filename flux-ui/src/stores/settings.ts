@@ -62,6 +62,8 @@ interface PersistedSettings {
   errorReports: boolean
   /** True after the tray hint was shown once on this install. */
   trayHintShown: boolean
+  /** Publish the current song to the Windows media controls. On by default. */
+  showMediaControls: boolean
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -78,6 +80,7 @@ const DEFAULTS: PersistedSettings = {
   likes: [],
   errorReports: true,
   trayHintShown: false,
+  showMediaControls: true,
 }
 
 function isTheme(value: unknown): value is ThemeId {
@@ -135,6 +138,10 @@ function readStored(): PersistedSettings {
         typeof parsed.errorReports === 'boolean' ? parsed.errorReports : DEFAULTS.errorReports,
       trayHintShown:
         typeof parsed.trayHintShown === 'boolean' ? parsed.trayHintShown : DEFAULTS.trayHintShown,
+      showMediaControls:
+        typeof parsed.showMediaControls === 'boolean'
+          ? parsed.showMediaControls
+          : DEFAULTS.showMediaControls,
     }
   } catch {
     return { ...DEFAULTS }
@@ -163,6 +170,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const errorReports = ref(stored.errorReports)
   /** True after the tray hint was shown once on this install. */
   const trayHintShown = ref(stored.trayHintShown)
+  /** Publish the song to the Windows media controls. On by default. */
+  const showMediaControls = ref(stored.showMediaControls)
 
   function isLiked(track: Track): boolean {
     return likes.value.some(
@@ -235,6 +244,7 @@ export const useSettingsStore = defineStore('settings', () => {
       likes: likes.value,
       errorReports: errorReports.value,
       trayHintShown: trayHintShown.value,
+      showMediaControls: showMediaControls.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -261,6 +271,7 @@ export const useSettingsStore = defineStore('settings', () => {
       likes,
       errorReports,
       trayHintShown,
+      showMediaControls,
     ],
     persist,
   )
@@ -280,6 +291,7 @@ export const useSettingsStore = defineStore('settings', () => {
     likes,
     errorReports,
     trayHintShown,
+    showMediaControls,
     setTheme,
     setAccent,
     resetAccent,

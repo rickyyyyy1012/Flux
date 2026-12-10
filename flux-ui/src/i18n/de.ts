@@ -238,6 +238,9 @@ export const de: Record<string, string> = {
   'Flux opens after you sign in to Windows. No admin rights are needed.':
     'Flux öffnet nach der Anmeldung bei Windows. Es sind keine Administratorrechte nötig.',
   'Start minimised': 'Minimiert starten',
+  'Show in Windows media controls': 'In den Windows-Mediensteuerungen anzeigen',
+  'Off stops volume keys and the lock screen from controlling Flux.':
+    'Aus bedeutet, dass Lautstärketasten und der Sperrbildschirm Flux nicht mehr steuern.',
   'Only used when Flux starts with Windows.': 'Gilt nur, wenn Flux mit Windows startet.',
   'Flux is still running in the tray': 'Flux läuft weiter im Infobereich',
   'Right-click the tray icon and choose Quit to close Flux.':
