@@ -21,7 +21,7 @@ export const SHORTCUTS: ShortcutHelp[] = [
   { keys: ['Ctrl', '←'], action: 'Previous track' },
   { keys: ['M'], action: 'Mute or unmute' },
   { keys: ['Ctrl', 'K'], action: 'Open the search box' },
-  { keys: ['Esc'], action: 'Close the search box' },
+  { keys: ['Esc'], action: 'Close the search box or the queue' },
 ]
 
 const VOLUME_STEP = 0.05
@@ -56,6 +56,13 @@ export function startGlobalShortcuts(): void {
     }
 
     if (isTypingTarget(event.target)) return
+
+    // The queue panel closes from anywhere, including its own buttons.
+    if (key === 'Escape' && ui.queueOpen) {
+      event.preventDefault()
+      ui.closeQueue()
+      return
+    }
 
     const ctrl = event.ctrlKey || event.metaKey
 
