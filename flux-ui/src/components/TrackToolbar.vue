@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowDownAZ, ArrowUpAZ, Search, X } from 'lucide-vue-next'
 
+import { t } from '@/i18n'
 import { SORT_OPTIONS, type SortKey } from '@/utils/trackOrder'
 
 const props = defineProps<{
@@ -28,7 +29,9 @@ function onSort(event: Event): void {
 }
 
 const countLabel = (): string =>
-  props.query.trim() ? `${props.shown} of ${props.total} tracks` : `${props.total} tracks`
+  props.query.trim()
+    ? t('{shown} of {total} tracks', { shown: props.shown, total: props.total })
+    : t('{count} tracks', { count: props.total })
 
 const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !== 'default'
 </script>
@@ -41,8 +44,8 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
         class="trackbar__input"
         type="text"
         :value="query"
-        placeholder="Filter by title, artist or album"
-        aria-label="Filter tracks"
+        :placeholder="t('Filter by title, artist or album')"
+        :aria-label="t('Filter tracks')"
         spellcheck="false"
         autocomplete="off"
         @input="onQuery"
@@ -51,7 +54,7 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
         v-if="query"
         class="trackbar__wipe"
         type="button"
-        aria-label="Clear the filter"
+        :aria-label="t('Clear the filter')"
         @click="emit('update:query', '')"
       >
         <X :size="12" :stroke-width="2.4" />
@@ -59,10 +62,15 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
     </label>
 
     <label class="trackbar__sort">
-      <span class="trackbar__label">Sort</span>
-      <select class="trackbar__select" :value="sortKey" aria-label="Sort tracks" @change="onSort">
+      <span class="trackbar__label">{{ t('Sort') }}</span>
+      <select
+        class="trackbar__select"
+        :value="sortKey"
+        :aria-label="t('Sort tracks')"
+        @change="onSort"
+      >
         <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
-          {{ option.label }}
+          {{ t(option.label) }}
         </option>
       </select>
     </label>
@@ -71,8 +79,8 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
       v-if="sortKey !== 'default'"
       class="trackbar__direction"
       type="button"
-      :aria-label="ascending ? 'Sorted A to Z. Switch to Z to A.' : 'Sorted Z to A. Switch to A to Z.'"
-      :title="ascending ? 'Sorted A to Z' : 'Sorted Z to A'"
+      :aria-label="t(ascending ? 'Sorted A to Z. Switch to Z to A.' : 'Sorted Z to A. Switch to A to Z.')"
+      :title="t(ascending ? 'Sorted A to Z' : 'Sorted Z to A')"
       @click="emit('update:ascending', !ascending)"
     >
       <ArrowDownAZ v-if="ascending" :size="13" :stroke-width="2" />
@@ -88,7 +96,7 @@ const isCustom = (): boolean => Boolean(props.query.trim()) || props.sortKey !==
       :disabled="!isCustom()"
       @click="emit('reset')"
     >
-      Clear
+      {{ t('Clear') }}
     </button>
   </div>
 </template>
