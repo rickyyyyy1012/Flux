@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Disc3, EllipsisVertical, Heart, Play } from 'lucide-vue-next'
+import { Disc3, EllipsisVertical, Heart, Pause, Play } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
@@ -208,15 +208,29 @@ async function moveFocus(index: number, step: number): Promise<void> {
           @keydown.up.prevent="moveFocus(row.index, -1)"
         >
           <span class="col-index">
-            <EqualizerBars
-              v-if="isActive(row.track)"
-              class="track__eq"
-              :playing="player.isPlaying"
-            />
-            <span v-else class="track__number">
+            <span v-if="!isActive(row.track)" class="track__number">
               {{ String((positions?.[row.index] ?? row.index) + 1).padStart(2, '0') }}
             </span>
-            <span class="track__play" aria-hidden="true">
+            <span
+              v-if="isActive(row.track) && player.isPlaying"
+              class="track__marker track__marker--eq"
+              aria-hidden="true"
+            >
+              <EqualizerBars playing />
+            </span>
+            <span
+              v-if="isActive(row.track) && player.isPlaying"
+              class="track__marker track__marker--pause"
+              aria-hidden="true"
+            >
+              <Pause :size="12" fill="currentColor" :stroke-width="0" />
+            </span>
+            <span
+              v-if="!isActive(row.track) || !player.isPlaying"
+              class="track__marker track__marker--play"
+              :class="{ 'track__marker--current': isActive(row.track) }"
+              aria-hidden="true"
+            >
               <Play :size="12" fill="currentColor" :stroke-width="0" />
             </span>
           </span>
@@ -524,36 +538,48 @@ async function moveFocus(index: number, step: number): Promise<void> {
   transition: opacity 0.14s ease;
 }
 
-.track__eq {
-  transition: opacity 0.14s ease;
-}
-
-.track__play {
+.track__marker {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--flux-text);
-  opacity: 0;
   transition: opacity 0.14s ease;
 }
 
-.track__play:hover {
-  transform: scale(1.08);
-}
-
-.track:hover .track__number,
-.track--active .track__number {
-  opacity: 0;
-}
-
-.track:hover .track__play,
-.track--active .track__play {
+.track__marker--eq {
   opacity: 1;
 }
 
-.track:hover .track__eq {
+.track__marker--play {
+  color: var(--flux-text);
   opacity: 0;
+}
+
+/* A paused current row keeps its triangle, so play is always available. */
+.track__marker--current {
+  opacity: 1;
+}
+
+.track__marker--pause {
+  color: var(--flux-text);
+  opacity: 0;
+}
+
+.track:hover .track__number {
+  opacity: 0;
+}
+
+.track:hover .track__marker--play {
+  opacity: 1;
+}
+
+/* On the current row, hover swaps the bars for pause, never both. */
+.track:hover .track__marker--eq {
+  opacity: 0;
+}
+
+.track:hover .track__marker--pause {
+  opacity: 1;
 }
 
 .col-title {

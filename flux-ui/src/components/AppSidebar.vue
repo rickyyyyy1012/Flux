@@ -30,6 +30,9 @@ const auth = useAuthStore()
 const library = useLibraryStore()
 const ui = useUiStore()
 
+/** A stable first letter, independent of the interface language. */
+const avatarLetter = computed(() => (auth.displayName.trim()[0] ?? 'A').toUpperCase())
+
 /** The new-playlist field, the inline rename and the open menu. */
 const creating = ref(false)
 const renamingId = ref<string | null>(null)
@@ -181,11 +184,11 @@ function isActive(path: string): boolean {
       </template>
 
       <div v-else class="profile">
-        <span class="profile__avatar">{{ auth.initials }}</span>
+        <span class="profile__avatar">{{ avatarLetter }}</span>
         <div class="profile__meta">
-          <p class="profile__name u-clip">{{ auth.displayLabel }}</p>
+          <p class="profile__name u-clip">{{ t('Signed in') }}</p>
           <p class="profile__status u-clip">
-            {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : t('Connected') }}
+            {{ auth.storefront ? `${t('Apple Account')} · ${auth.storefront.toUpperCase()}` : t('Apple Account') }}
           </p>
         </div>
         <button
@@ -496,9 +499,10 @@ function isActive(path: string): boolean {
 .profile {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 8px;
-  border-radius: 10px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--flux-hairline);
 }
@@ -506,11 +510,11 @@ function isActive(path: string): boolean {
 .profile__avatar {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #0a0b10;
@@ -522,22 +526,29 @@ function isActive(path: string): boolean {
   flex: 1;
 }
 
+.profile__name,
+.profile__status {
+  margin: 0;
+  line-height: 1.2;
+}
+
 .profile__name {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
 .profile__status {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--flux-text-dim);
 }
 
 .profile__action {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   color: var(--flux-text-dim);
   transition:
     background 0.16s ease,

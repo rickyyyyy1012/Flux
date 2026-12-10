@@ -336,6 +336,8 @@ export const de: Record<string, string> = {
     'Das Nutzer-Token liegt verschlüsselt auf diesem Computer.',
   Storefront: 'Storefront',
   'Token status': 'Token-Status',
+  'Signed in': 'Angemeldet',
+  'Apple Account': 'Apple Account',
   'Signed in as': 'Angemeldet als',
   'Session active': 'Sitzung aktiv',
   'Session pending': 'Sitzung ausstehend',
