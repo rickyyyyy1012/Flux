@@ -7,6 +7,7 @@ import FluxMark from '@/components/FluxMark.vue'
 import SpringToggle from '@/components/SpringToggle.vue'
 import { requestAppInfo, type AppInfo } from '@/services/ipc'
 import { music } from '@/services/musickit'
+import { SHORTCUTS } from '@/services/shortcuts'
 import pkg from '../../package.json'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
@@ -217,6 +218,22 @@ async function refreshLibrary(): Promise<void> {
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Keyboard shortcuts</h2>
+        <p>They work on any page. On a Mac, use Cmd in place of Ctrl.</p>
+      </div>
+
+      <ul class="keys">
+        <li v-for="shortcut in SHORTCUTS" :key="shortcut.action" class="keys__row">
+          <span class="keys__combo">
+            <kbd v-for="key in shortcut.keys" :key="key">{{ key }}</kbd>
+          </span>
+          <span class="keys__action">{{ shortcut.action }}</span>
+        </li>
+      </ul>
     </section>
 
     <section class="panel">
@@ -700,6 +717,54 @@ async function refreshLibrary(): Promise<void> {
   background: rgba(244, 63, 94, 0.18);
 }
 
+/* Shortcuts */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--border-hairline);
+  border: 1px solid var(--border-hairline);
+}
+
+.keys__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 13px;
+  background: var(--bg-card);
+}
+
+.keys__combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  min-width: 84px;
+}
+
+.keys__combo kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border-hairline-strong);
+}
+
+.keys__action {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 /* Account */
 .account {
   display: grid;
@@ -900,6 +965,10 @@ async function refreshLibrary(): Promise<void> {
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
+  }
+
+  .keys {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
