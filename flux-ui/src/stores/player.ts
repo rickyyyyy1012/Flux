@@ -33,6 +33,8 @@ export const usePlayerStore = defineStore('player', () => {
   )
   const isMuted = computed(() => volume.value === 0)
   const hasQueue = computed(() => queue.value.length > 0)
+  /** Everything after the current song, in play order. */
+  const upcoming = computed(() => queue.value.slice(index.value + 1))
   const auth = useAuthStore()
   // Auth state is reactive; the MusicKit service is a plain object, so a computed
   // over it would cache the value from the first render.
@@ -116,6 +118,74 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  /**
+   * Starts the song at `target` and hands the rest of the queue to MusicKit,
+   * so a song that follows still plays on its own.
+   */
+  async function startAt(target: number): Promise<void> {
+    const track = queue.value[target]
+    if (!canPlay.value || !track?.appleId) return
+    const ids = queue.value
+      .slice(target)
+      .map((item) => item.appleId)
+      .filter((id): id is string => Boolean(id))
+    if (!ids.length) return
+
+    index.value = target
+    positionMs.value = 0
+    liveDurationMs.value = 0
+    try {
+      await music.playSongs(ids, 0)
+      error.value = null
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+    }
+  }
+
+  /** Play next: the song goes directly after the current one. */
+  function insertNext(track: Track): void {
+    if (!currentTrack.value) {
+      queue.value = [track]
+      index.value = 0
+      void startAt(0)
+      return
+    }
+    const at = index.value + 1
+    queue.value = [...queue.value.slice(0, at), track, ...queue.value.slice(at)]
+  }
+
+  /** Add to queue: the song waits at the end. */
+  function addToQueue(track: Track): void {
+    if (!currentTrack.value) {
+      queue.value = [track]
+      index.value = 0
+      void startAt(0)
+      return
+    }
+    queue.value = [...queue.value, track]
+  }
+
+  /** Moves an upcoming row; both numbers count from the first upcoming song. */
+  function moveUpcoming(from: number, to: number): void {
+    const start = index.value + 1
+    const fromAt = start + from
+    const toAt = start + to
+    if (fromAt <= index.value || toAt <= index.value) return
+    if (fromAt >= queue.value.length || toAt >= queue.value.length) return
+    if (fromAt === toAt) return
+    const list = queue.value.slice()
+    const [row] = list.splice(fromAt, 1)
+    list.splice(toAt, 0, row)
+    queue.value = list
+  }
+
+  /** Removes an upcoming row without touching the current song. */
+  function removeUpcoming(relative: number): void {
+    const at = index.value + 1 + relative
+    if (at <= index.value || at >= queue.value.length) return
+    queue.value = queue.value.filter((_track, position) => position !== at)
+  }
+
   /** The player bar shows the message until the user dismisses it. */
   function dismissError(): void {
     error.value = null
@@ -133,6 +203,12 @@ export const usePlayerStore = defineStore('player', () => {
 
   async function next(): Promise<void> {
     if (!canPlay.value || !queue.value.length) return
+    // The app queue decides the order, so a song added with Play next is next.
+    if (index.value + 1 < queue.value.length) {
+      await startAt(index.value + 1)
+      return
+    }
+    // Past the end of the list, MusicKit keeps doing what it did before.
     try {
       await music.skipToNext()
       error.value = null
@@ -145,6 +221,10 @@ export const usePlayerStore = defineStore('player', () => {
     if (!canPlay.value || !queue.value.length) return
     if (positionMs.value > 4000) {
       seekTo(0)
+      return
+    }
+    if (index.value > 0) {
+      await startAt(index.value - 1)
       return
     }
     try {
@@ -262,9 +342,15 @@ export const usePlayerStore = defineStore('player', () => {
     error,
     currentTrack,
     hasQueue,
+    upcoming,
     canPlay,
     playPlaylist,
     playTrack,
+    startAt,
+    insertNext,
+    addToQueue,
+    moveUpcoming,
+    removeUpcoming,
     toggle,
     next,
     previous,
