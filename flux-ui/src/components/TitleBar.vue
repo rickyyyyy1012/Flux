@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Maximize2, Minus, X } from 'lucide-vue-next'
 
+import { t } from '@/i18n'
 import { closeWindow, dragWindow, minimizeWindow, toggleMaximizeWindow } from '@/services/ipc'
 </script>
 
@@ -12,16 +13,16 @@ import { closeWindow, dragWindow, minimizeWindow, toggleMaximizeWindow } from '@
     </div>
 
     <div class="titlebar__controls">
-      <button class="chrome" type="button" aria-label="Minimize" @click="minimizeWindow">
+      <button class="chrome" type="button" :aria-label="t('Minimize')" @click="minimizeWindow">
         <Minus :size="14" :stroke-width="1.8" />
       </button>
-      <button class="chrome" type="button" aria-label="Maximize" @click="toggleMaximizeWindow">
+      <button class="chrome" type="button" :aria-label="t('Maximize')" @click="toggleMaximizeWindow">
         <Maximize2 :size="12" :stroke-width="1.8" />
       </button>
       <button
         class="chrome chrome--close"
         type="button"
-        aria-label="Close"
+        :aria-label="t('Close')"
         @click="closeWindow"
       >
         <X :size="14" :stroke-width="1.8" />

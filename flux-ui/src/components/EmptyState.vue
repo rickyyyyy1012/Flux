@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { LogIn, Music4 } from 'lucide-vue-next'
 
+import { t } from '@/i18n'
+
 withDefaults(
   defineProps<{
     title: string
     description: string
     actionLabel?: string | null
   }>(),
-  { actionLabel: 'Sign in to Apple Music' },
+  { actionLabel: t('Sign in to Apple Music') },
 )
 
 const emit = defineEmits<{ signIn: [] }>()

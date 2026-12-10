@@ -2,6 +2,8 @@
 import { Check, X } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 
+import { t } from '@/i18n'
+
 /** A small name field with Save and Cancel. Enter saves and Esc cancels. */
 const props = withDefaults(
   defineProps<{
@@ -60,12 +62,18 @@ function onEscape(event: KeyboardEvent): void {
       class="name-input__btn"
       type="submit"
       :disabled="!text.trim()"
-      aria-label="Save name"
-      title="Save"
+      :aria-label="t('Save name')"
+      :title="t('Save')"
     >
       <Check :size="13" :stroke-width="2.4" />
     </button>
-    <button class="name-input__btn" type="button" aria-label="Cancel rename" title="Cancel" @click="cancel">
+    <button
+      class="name-input__btn"
+      type="button"
+      :aria-label="t('Cancel rename')"
+      :title="t('Cancel')"
+      @click="cancel"
+    >
       <X :size="13" :stroke-width="2.4" />
     </button>
   </form>
