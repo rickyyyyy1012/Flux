@@ -6,6 +6,8 @@ import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
 import { THEMES, useSettingsStore, type ThemeId } from '@/stores/settings'
 
+import AccentPicker from '@/components/AccentPicker.vue'
+
 import { DEMO_PLAYLISTS, demoTrackModels } from './fixtures'
 import { failNextPlayback } from './fakeMusicKit'
 
@@ -91,6 +93,9 @@ async function triggerError(): Promise<void> {
         </button>
       </div>
 
+      <p class="demo__label">Accent</p>
+      <AccentPicker compact />
+
       <p class="demo__label">Playlist</p>
       <div class="demo__list">
         <button
@@ -148,7 +153,7 @@ async function triggerError(): Promise<void> {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #0a0b10;
+  color: var(--accent-ink);
   background: var(--accent);
 }
 
