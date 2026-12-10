@@ -51,16 +51,16 @@ finally {
     Pop-Location
 }
 
+Write-Host '==> Closing a running Flux'
+Get-Process Flux -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 1
+
 Write-Host '==> Building the host'
 dotnet build (Join-Path $root 'Flux.Host\Flux.Host.csproj') -c Release
 if ($LASTEXITCODE -ne 0) { throw 'The host build failed.' }
 
 $exe = Join-Path $root 'Flux.Host\bin\Release\net8.0-windows10.0.19041.0\Flux.exe'
 if (-not (Test-Path $exe)) { throw "Flux.exe was not found at $exe." }
-
-Write-Host '==> Closing a running Flux'
-Get-Process Flux -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Seconds 1
 
 Write-Host '==> Starting Flux'
 Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
