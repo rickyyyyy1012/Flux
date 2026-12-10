@@ -7,11 +7,11 @@
  * one-time hint can appear.
  */
 
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
-import { onHostMessage } from './ipc'
+import { onHostMessage, postToHost } from './ipc'
 
 /** True while the one-time "still running" hint is on screen. */
 export const trayHint = ref(false)
@@ -30,6 +30,19 @@ export function startTrayCommands(): void {
 
   const player = usePlayerStore()
   const settings = useSettingsStore()
+
+  // The tray menu is drawn by the host, so it needs the language and the accent
+  // from the UI. It updates at once when either one changes.
+  watch(
+    [() => settings.locale, () => settings.accent, () => settings.activeTheme.accent],
+    () => {
+      postToHost('ui:appearance', {
+        locale: settings.locale,
+        accent: settings.accent ?? settings.activeTheme.accent,
+      })
+    },
+    { immediate: true },
+  )
 
   onHostMessage((message) => {
     switch (message.type) {

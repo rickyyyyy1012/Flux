@@ -87,6 +87,9 @@ public partial class App : Application
         try
         {
             _tray = new TrayIcon(window);
+            _tray.ApplyAppearance(window.TrayLocale, window.TrayAccent);
+            window.TrayAppearanceChanged += (_, appearance) =>
+                _tray?.ApplyAppearance(appearance.Locale, appearance.Accent);
         }
         catch (Exception exception)
         {

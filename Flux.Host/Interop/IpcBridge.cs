@@ -104,6 +104,12 @@ public sealed class IpcBridge : IDisposable
                 HandleWindowSetting(message.Payload);
                 break;
 
+            case "ui:appearance":
+                _window.SetTrayAppearance(
+                    ReadString(message.Payload, "locale", 8),
+                    ReadString(message.Payload, "accent", 9));
+                break;
+
             case "mini:toggle":
                 _window.ToggleMiniPlayer();
                 break;
