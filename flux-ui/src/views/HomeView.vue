@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import AlbumCard from '@/components/AlbumCard.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -40,34 +41,42 @@ async function play(playlist: Playlist): Promise<void> {
       <p class="home__sub">
         {{
           hasPlaylists
-            ? 'Your Apple Music library, ready to play.'
+            ? t('Your Apple Music library, ready to play.')
             : auth.isSignedIn
-              ? 'Signed in. Your library is being prepared.'
-              : 'Sign in to load your library.'
+              ? t('Signed in. Your library is being prepared.')
+              : t('Sign in to load your library.')
         }}
       </p>
     </header>
 
-    <div v-if="library.loading && !hasPlaylists" class="home__status">Loading your library…</div>
+    <div v-if="library.loading && !hasPlaylists" class="home__status">
+      {{ t('Loading your library…') }}
+    </div>
 
     <EmptyState
       v-else-if="!hasPlaylists"
-      :title="auth.isSignedIn ? 'Your library could not load' : 'Your library is one sign-in away'"
+      :title="
+        auth.isSignedIn ? t('Your library could not load') : t('Your library is one sign-in away')
+      "
       :description="
         library.error ??
         (auth.isSignedIn
-          ? 'No playlists were found in this Apple Music account yet.'
-          : 'Flux reads your playlists straight from Apple Music. Sign in once and the session is saved.')
+          ? t('No playlists were found in this Apple Music account yet.')
+          : t(
+              'Flux reads your playlists straight from Apple Music. Sign in once and the session is saved.',
+            ))
       "
-      :action-label="auth.isSignedIn ? null : 'Sign in to Apple Music'"
+      :action-label="auth.isSignedIn ? null : t('Sign in to Apple Music')"
       @sign-in="auth.signIn()"
     />
 
     <template v-else>
       <div class="section">
         <div class="row__head">
-          <h2>Recently added</h2>
-          <span class="row__hint">{{ library.playlists.length }} playlists</span>
+          <h2>{{ t('Recently added') }}</h2>
+          <span class="row__hint">
+            {{ t('{count} playlists', { count: library.playlists.length }) }}
+          </span>
         </div>
         <div class="grid grid--4">
           <AlbumCard
@@ -83,7 +92,7 @@ async function play(playlist: Playlist): Promise<void> {
 
       <div v-if="more.length" class="section">
         <div class="row__head">
-          <h2>More from your library</h2>
+          <h2>{{ t('More from your library') }}</h2>
         </div>
         <div class="grid grid--4">
           <AlbumCard

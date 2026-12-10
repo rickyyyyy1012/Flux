@@ -8,6 +8,7 @@ import PlaylistHero from '@/components/PlaylistHero.vue'
 import PlaylistMenu from '@/components/PlaylistMenu.vue'
 import TrackList from '@/components/TrackList.vue'
 import TrackToolbar from '@/components/TrackToolbar.vue'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -41,7 +42,7 @@ function saveName(name: string): void {
   if (!playlist.value) return
   renaming.value = false
   if (!library.renamePlaylist(playlist.value.id, name)) return
-  ui.showToast(`Renamed to “${name.trim()}”`)
+  ui.showToast(t('Renamed to “{name}”', { name: name.trim() }))
 }
 
 function deletePlaylist(): void {
@@ -49,7 +50,7 @@ function deletePlaylist(): void {
   menu.value = null
   if (!target) return
   library.deletePlaylist(target.id)
-  ui.showToast(`Deleted “${target.name}”`)
+  ui.showToast(t('Deleted “{name}”', { name: target.name }))
   void router.push('/')
 }
 
@@ -93,25 +94,25 @@ function resetView(): void {
 <template>
   <section v-if="playlist" class="playlist view">
     <div class="playlist__topbar">
-      <button class="back" type="button" aria-label="Back" @click="router.back()">
+      <button class="back" type="button" :aria-label="t('Back')" @click="router.back()">
         <ArrowLeft :size="16" :stroke-width="1.9" />
       </button>
       <InlineNameInput
         v-if="renaming"
         class="playlist__rename"
         :value="playlist.name"
-        label="Playlist name"
+        :label="t('Playlist name')"
         @save="saveName"
         @cancel="renaming = false"
       />
       <span v-else class="playlist__crumb u-clip">{{ playlist.badge }}</span>
       <template v-if="editable && !renaming">
-        <span class="playlist__note">Saved on this device only</span>
+        <span class="playlist__note">{{ t('Saved on this device only') }}</span>
         <button
           class="playlist__menu"
           type="button"
-          aria-label="Playlist options"
-          title="Playlist options"
+          :aria-label="t('Playlist options')"
+          :title="t('Playlist options')"
           @click="openMenu"
         >
           <EllipsisVertical :size="15" :stroke-width="2" />
@@ -123,10 +124,10 @@ function resetView(): void {
 
     <div class="playlist__tracks">
       <p v-if="loadingTracks && !playlist.tracks.length" class="playlist__status">
-        Loading tracks…
+        {{ t('Loading tracks…') }}
       </p>
       <p v-else-if="!playlist.tracks.length" class="playlist__status">
-        {{ auth.isSignedIn ? 'This playlist has no tracks.' : 'Sign in to load this playlist.' }}
+        {{ auth.isSignedIn ? t('This playlist has no tracks.') : t('Sign in to load this playlist.') }}
       </p>
       <template v-else>
         <TrackToolbar
@@ -138,7 +139,7 @@ function resetView(): void {
           @reset="resetView"
         />
         <p v-if="!visible.length" class="playlist__status">
-          No tracks match “{{ query.trim() }}”.
+          {{ t('No tracks match “{query}”.', { query: query.trim() }) }}
         </p>
         <TrackList
           v-else
@@ -162,8 +163,10 @@ function resetView(): void {
   />
 
   <section v-if="!playlist" class="missing view">
-    <h1>Playlist not found</h1>
-    <button type="button" class="missing__link" @click="router.push('/')">Back to Home</button>
+    <h1>{{ t('Playlist not found') }}</h1>
+    <button type="button" class="missing__link" @click="router.push('/')">
+      {{ t('Back to Home') }}
+    </button>
   </section>
 </template>
 

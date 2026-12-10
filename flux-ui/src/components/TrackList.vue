@@ -4,6 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
 import type { Playlist, Track } from '@/types'
+import { t } from '@/i18n'
 import { useVirtualRows } from '@/composables/useVirtualRows'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
@@ -69,7 +70,7 @@ function isActive(track: Track): boolean {
 }
 
 function likeLabel(track: Track): string {
-  return settings.isLiked(track) ? 'Remove like' : 'Like song'
+  return t(settings.isLiked(track) ? 'Remove like' : 'Like song')
 }
 
 function clampMenu(x: number, y: number, track: Track): void {
@@ -97,11 +98,11 @@ function runMenu(mode: 'next' | 'queue'): void {
   if (!track) return
   if (mode === 'next') {
     player.insertNext(track)
-    ui.showToast(`Play next · ${track.title}`)
+    ui.showToast(t('Play next · {title}', { title: track.title }))
     return
   }
   player.addToQueue(track)
-  ui.showToast('Added to queue')
+  ui.showToast(t('Added to queue'))
 }
 
 function addToPlaylist(target: Playlist): void {
@@ -109,7 +110,7 @@ function addToPlaylist(target: Playlist): void {
   menu.value = null
   if (!track) return
   if (!library.addTrackToPlaylist(target.id, track)) return
-  ui.showToast(`Added to “${target.name}”`)
+  ui.showToast(t('Added to “{name}”', { name: target.name }))
 }
 
 /** Only a playlist page offers this, and only for an editable playlist. */
@@ -119,7 +120,7 @@ function removeFromPlaylist(): void {
   menu.value = null
   if (!track || !playlist) return
   if (!library.removeTrackFromPlaylist(playlist.id, track.id)) return
-  ui.showToast(`Removed from “${playlist.name}”`)
+  ui.showToast(t('Removed from “{name}”', { name: playlist.name }))
 }
 
 /** A click anywhere else, Esc or a scroll closes the menu. */
@@ -172,12 +173,12 @@ async function moveFocus(index: number, step: number): Promise<void> {
     <!-- Column labels are visual only: each row names its own track and album. -->
     <div class="tracks__head" aria-hidden="true">
       <span class="col-index">#</span>
-      <span class="col-title">Title</span>
-      <span v-if="showAlbum !== false" class="col-album">Album</span>
-      <span class="col-duration">Duration</span>
+      <span class="col-title">{{ t('Title') }}</span>
+      <span v-if="showAlbum !== false" class="col-album">{{ t('Album') }}</span>
+      <span class="col-duration">{{ t('Duration') }}</span>
     </div>
 
-    <div ref="body" class="tracks__body" role="list" aria-label="Tracks">
+    <div ref="body" class="tracks__body" role="list" :aria-label="t('Tracks')">
       <div
         v-if="virtual && list.topPad.value"
         class="tracks__spacer"
@@ -199,7 +200,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
           :data-track-index="row.index"
           :aria-posinset="row.index + 1"
           :aria-setsize="count"
-          :aria-label="`Play ${row.track.title} by ${row.track.artist}`"
+          :aria-label="t('Play {title} by {artist}', { title: row.track.title, artist: row.track.artist })"
           @click="onPlay(row.index)"
           @contextmenu.prevent="openMenu($event, row.track)"
           @keydown.down.prevent="moveFocus(row.index, 1)"
@@ -254,8 +255,8 @@ async function moveFocus(index: number, step: number): Promise<void> {
         <button
           class="track-more"
           type="button"
-          :aria-label="`More for ${row.track.title}`"
-          title="More"
+          :aria-label="t('More for {title}', { title: row.track.title })"
+          :title="t('More')"
           @click.stop="openMenuFromButton($event, row.track)"
         >
           <EllipsisVertical :size="14" :stroke-width="2" />
@@ -298,10 +299,10 @@ async function moveFocus(index: number, step: number): Promise<void> {
       <template v-if="menuStage === 'track'">
         <p class="row-menu__title u-clip">{{ menu.track.title }}</p>
         <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('next')">
-          Play next
+          {{ t('Play next') }}
         </button>
         <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('queue')">
-          Add to queue
+          {{ t('Add to queue') }}
         </button>
         <button
           v-if="library.editablePlaylists.length"
@@ -310,7 +311,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
           role="menuitem"
           @click="menuStage = 'playlists'"
         >
-          Add to playlist…
+          {{ t('Add to playlist…') }}
         </button>
         <button
           v-if="playlist && library.isEditable(playlist)"
@@ -319,12 +320,12 @@ async function moveFocus(index: number, step: number): Promise<void> {
           role="menuitem"
           @click="removeFromPlaylist"
         >
-          Remove from this playlist
+          {{ t('Remove from this playlist') }}
         </button>
       </template>
 
       <template v-else>
-        <p class="row-menu__title">Add to playlist</p>
+        <p class="row-menu__title">{{ t('Add to playlist') }}</p>
         <button
           v-for="target in library.editablePlaylists"
           :key="target.id"
@@ -336,7 +337,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
           {{ target.name }}
         </button>
         <button class="row-menu__item row-menu__item--back" type="button" role="menuitem" @click="menuStage = 'track'">
-          Back
+          {{ t('Back') }}
         </button>
       </template>
     </div>

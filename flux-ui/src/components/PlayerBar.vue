@@ -15,6 +15,7 @@ import { computed } from 'vue'
 import CoverArt from './CoverArt.vue'
 import QueuePanel from './QueuePanel.vue'
 import ScrubBar from './ScrubBar.vue'
+import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
 import { useUiStore } from '@/stores/ui'
@@ -29,7 +30,7 @@ const queueCount = computed(() => player.upcoming.length)
 const liked = computed(() =>
   player.currentTrack ? settings.isLiked(player.currentTrack) : false,
 )
-const likeLabel = computed(() => (liked.value ? 'Remove like' : 'Like song'))
+const likeLabel = computed(() => t(liked.value ? 'Remove like' : 'Like song'))
 
 const seekMax = computed(() => Math.max(1000, player.durationMs))
 const seekValue = computed(() => Math.min(player.positionMs, seekMax.value))
@@ -64,13 +65,13 @@ function onVolume(value: number | null): void {
         aria-live="polite"
       >
         <div class="notice__copy">
-          <p class="notice__title">Could not play this track</p>
+          <p class="notice__title">{{ t('Could not play this track') }}</p>
           <p class="notice__detail">{{ player.error }}</p>
         </div>
         <button
           class="notice__close"
           type="button"
-          aria-label="Dismiss playback error"
+          :aria-label="t('Dismiss playback error')"
           @click="player.dismissError()"
         >
           <X :size="13" :stroke-width="2" />
@@ -99,8 +100,8 @@ function onVolume(value: number | null): void {
       <div v-else class="player__idle">
         <span class="player__art player__art--empty" aria-hidden="true" />
         <div class="player__meta">
-          <p class="player__title player__title--dim">Nothing playing</p>
-          <p class="player__artist">Pick a playlist to start</p>
+          <p class="player__title player__title--dim">{{ t('Nothing playing') }}</p>
+          <p class="player__artist">{{ t('Pick a playlist to start') }}</p>
         </div>
       </div>
     </div>
@@ -111,7 +112,7 @@ function onVolume(value: number | null): void {
         <button
           class="transport__skip"
           type="button"
-          aria-label="Previous track"
+          :aria-label="t('Previous track')"
           :disabled="!player.hasQueue"
           @click="player.previous()"
         >
@@ -121,7 +122,7 @@ function onVolume(value: number | null): void {
         <button
           class="transport__play"
           type="button"
-          :aria-label="player.isPlaying ? 'Pause' : 'Play'"
+          :aria-label="player.isPlaying ? t('Pause') : t('Play')"
           :disabled="!player.hasQueue"
           @click="player.toggle()"
         >
@@ -132,7 +133,7 @@ function onVolume(value: number | null): void {
         <button
           class="transport__skip"
           type="button"
-          aria-label="Next track"
+          :aria-label="t('Next track')"
           :disabled="!player.hasQueue"
           @click="player.next()"
         >
@@ -146,7 +147,7 @@ function onVolume(value: number | null): void {
           class="scrub__slider"
           :model-value="seekValue"
           :max="seekMax"
-          label="Track progress"
+          :label="t('Track progress')"
           :disabled="!player.hasQueue"
           @input="onScrub"
           @change="commitScrub"
@@ -161,9 +162,9 @@ function onVolume(value: number | null): void {
         class="queue-button"
         :class="{ 'queue-button--on': ui.queueOpen }"
         type="button"
-        :aria-label="`Queue, ${queueCount} ${queueCount === 1 ? 'song' : 'songs'} waiting`"
+        :aria-label="t('Queue, {count} songs waiting', { count: queueCount })"
         :aria-expanded="ui.queueOpen"
-        title="Queue"
+        :title="t('Queue')"
         @click="ui.toggleQueue()"
       >
         <ListMusic :size="17" :stroke-width="1.9" />
@@ -184,7 +185,7 @@ function onVolume(value: number | null): void {
       <button
         class="volume__button"
         type="button"
-        :aria-label="player.isMuted ? 'Unmute' : 'Mute'"
+        :aria-label="player.isMuted ? t('Unmute') : t('Mute')"
         @click="player.toggleMute()"
       >
         <VolumeX v-if="player.isMuted" :size="17" :stroke-width="1.9" />
@@ -194,7 +195,7 @@ function onVolume(value: number | null): void {
         class="volume__slider"
         :model-value="volumePercent"
         :max="100"
-        label="Volume"
+        :label="t('Volume')"
         @input="onVolume"
       />
     </div>

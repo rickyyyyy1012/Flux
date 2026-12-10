@@ -7,6 +7,7 @@ import CommandPalette from '@/components/CommandPalette.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
 import WelcomeGuide from '@/components/WelcomeGuide.vue'
+import { t } from '@/i18n'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
@@ -35,7 +36,8 @@ watch(
   () => route.fullPath,
   () => {
     scroller.value?.scrollTo({ top: 0, behavior: 'auto' })
-    document.title = route.name === 'playlist' ? 'Flux' : `Flux — ${String(route.meta.title ?? '')}`
+    document.title =
+      route.name === 'playlist' ? 'Flux' : `Flux — ${t(String(route.meta.title ?? ''))}`
   },
 )
 </script>

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { t } from '@/i18n'
 import {
   clearSession,
   isHost,
@@ -39,7 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isSignedIn = computed(() => status.value === 'signed-in')
   const isBusy = computed(() => status.value === 'booting')
 
-  const displayLabel = computed(() => displayName.value.trim() || 'Account')
+  const displayLabel = computed(() => displayName.value.trim() || t('Account'))
 
   const initials = computed(() =>
     displayLabel.value
@@ -88,7 +89,7 @@ export const useAuthStore = defineStore('auth', () => {
           storefront.value = null
           storefrontName.value = null
           status.value = 'signed-out'
-          error.value = 'Your Apple Music session expired. Sign in again.'
+          error.value = t('Your Apple Music session expired. Sign in again.')
           return
         }
 
@@ -110,7 +111,7 @@ export const useAuthStore = defineStore('auth', () => {
       if (!music.isConfigured && token?.error) error.value = token.error
     } catch (cause) {
       status.value = music.isConfigured ? 'signed-out' : 'unavailable'
-      error.value = cause instanceof Error ? cause.message : 'MusicKit is unavailable.'
+      error.value = cause instanceof Error ? cause.message : t('MusicKit is unavailable.')
     }
   }
 
@@ -136,7 +137,7 @@ export const useAuthStore = defineStore('auth', () => {
       // catalog calls use the same storefront.
       const probe = await music.probeSession(result.musicUserToken)
       if (probe.state === 'rejected') {
-        throw new Error('Apple rejected this sign-in. Please try again.')
+        throw new Error(t('Apple rejected this sign-in. Please try again.'))
       }
       const code = probe.info?.id ?? result.storefront?.toLowerCase() ?? null
       storefront.value = music.applyStorefront(code)
@@ -147,7 +148,7 @@ export const useAuthStore = defineStore('auth', () => {
           musicUserToken: result.musicUserToken,
           storefront: storefront.value,
         })
-        if (!saved) throw new Error('Flux could not save the Apple Music session.')
+        if (!saved) throw new Error(t('Flux could not save the Apple Music session.'))
 
         // Reload so MusicKit starts with the restored user token.
         window.location.reload()
@@ -157,7 +158,7 @@ export const useAuthStore = defineStore('auth', () => {
       status.value = 'signed-in'
       await library.refresh(true)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Sign in was cancelled.'
+      error.value = cause instanceof Error ? cause.message : t('Sign in was cancelled.')
       status.value = music.isConfigured ? 'signed-out' : 'unavailable'
     } finally {
       signingIn.value = false

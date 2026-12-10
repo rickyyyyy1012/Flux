@@ -1,5 +1,6 @@
 import { music, MusicKitError } from './musickit'
 import type { Playlist, PlaylistSearchResults, Track } from '@/types'
+import { t } from '@/i18n'
 import { formatArtworkUrl } from '@/utils/artwork'
 
 /**
@@ -81,8 +82,8 @@ export function mapTrack(resource: AppleResource): Track {
   return {
     id,
     appleId: playParamsId(attributes) ?? resource.id,
-    title: title || 'Unknown track',
-    artist: text(attributes.artistName) || 'Unknown artist',
+    title: title || t('Unknown track'),
+    artist: text(attributes.artistName) || t('Unknown artist'),
     album: text(attributes.albumName) || '',
     durationMs: typeof attributes.durationInMillis === 'number' ? attributes.durationInMillis : 0,
     hue: hueFromName(`${title}${text(attributes.artistName)}`),
@@ -92,7 +93,7 @@ export function mapTrack(resource: AppleResource): Track {
 
 export function mapPlaylist(resource: AppleResource): Playlist {
   const attributes = resource.attributes ?? {}
-  const name = text(attributes.name) || 'Untitled playlist'
+  const name = text(attributes.name) || t('Untitled playlist')
   const isLibrary = resource.type?.startsWith('library-') ?? false
 
   return {
@@ -100,7 +101,7 @@ export function mapPlaylist(resource: AppleResource): Playlist {
     appleId: playParamsId(attributes) ?? resource.id,
     name,
     description: text(attributes.description),
-    badge: isLibrary ? 'Library' : 'Apple Music',
+    badge: isLibrary ? t('Library') : 'Apple Music',
     hue: hueFromName(name),
     artworkUrl: formatArtworkUrl(attributes.artwork as AppleArtwork | undefined, ARTWORK_SIZE),
     trackCount:

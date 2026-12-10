@@ -19,6 +19,7 @@ import FluxMark from './FluxMark.vue'
 import InlineNameInput from './InlineNameInput.vue'
 import PlaylistMenu from './PlaylistMenu.vue'
 import type { Playlist } from '@/types'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
@@ -37,7 +38,7 @@ const menu = ref<{ playlist: Playlist; x: number; y: number } | null>(null)
 function createPlaylist(name: string): void {
   creating.value = false
   const playlist = library.createPlaylist(name)
-  ui.showToast(`Created “${playlist.name}”`)
+  ui.showToast(t('Created “{name}”', { name: playlist.name }))
   void router.push(`/playlist/${playlist.id}`)
 }
 
@@ -54,14 +55,14 @@ function startRename(playlist: Playlist): void {
 function finishRename(playlist: Playlist, name: string): void {
   renamingId.value = null
   if (!library.renamePlaylist(playlist.id, name)) return
-  ui.showToast(`Renamed to “${name.trim()}”`)
+  ui.showToast(t('Renamed to “{name}”', { name: name.trim() }))
 }
 
 function deletePlaylist(playlist: Playlist): void {
   menu.value = null
   const wasActive = activePlaylistId.value === playlist.id
   library.deletePlaylist(playlist.id)
-  ui.showToast(`Deleted “${playlist.name}”`)
+  ui.showToast(t('Deleted “{name}”', { name: playlist.name }))
   if (wasActive) void router.push('/')
 }
 
@@ -91,7 +92,7 @@ function isActive(path: string): boolean {
       <span class="sidebar__name">Flux</span>
     </div>
 
-    <nav class="sidebar__nav" aria-label="Primary">
+    <nav class="sidebar__nav" :aria-label="t('Primary')">
       <RouterLink
         v-for="item in navItems"
         :key="item.to"
@@ -100,29 +101,31 @@ function isActive(path: string): boolean {
         :class="{ 'nav-item--active': isActive(item.to) }"
       >
         <component :is="item.icon" :size="17" :stroke-width="1.9" />
-        <span>{{ item.label }}</span>
+        <span>{{ t(item.label) }}</span>
       </RouterLink>
     </nav>
 
     <div class="sidebar__section">
-      <p class="eyebrow sidebar__heading">Playlists</p>
+      <p class="eyebrow sidebar__heading">{{ t('Playlists') }}</p>
 
       <InlineNameInput
         v-if="creating"
-        label="New playlist name"
-        placeholder="Playlist name"
+        :label="t('New playlist name')"
+        :placeholder="t('Playlist name')"
         compact
         @save="createPlaylist"
         @cancel="creating = false"
       />
       <button v-else class="sidebar__new" type="button" @click="creating = true">
         <Plus :size="12" :stroke-width="2.4" />
-        <span>New playlist</span>
+        <span>{{ t('New playlist') }}</span>
       </button>
 
-      <p v-if="library.loading && !library.playlists.length" class="sidebar__hint">Loading…</p>
+      <p v-if="library.loading && !library.playlists.length" class="sidebar__hint">
+        {{ t('Loading…') }}
+      </p>
       <p v-else-if="!library.playlists.length" class="sidebar__hint">
-        {{ auth.isSignedIn ? 'No playlists yet' : 'Sign in to see playlists' }}
+        {{ t(auth.isSignedIn ? 'No playlists yet' : 'Sign in to see playlists') }}
       </p>
 
       <div v-else class="sidebar__playlists">
@@ -130,7 +133,7 @@ function isActive(path: string): boolean {
           <InlineNameInput
             v-if="renamingId === playlist.id"
             :value="playlist.name"
-            label="Playlist name"
+            :label="t('Playlist name')"
             compact
             @save="(name) => finishRename(playlist, name)"
             @cancel="renamingId = null"
@@ -150,8 +153,8 @@ function isActive(path: string): boolean {
             <button
               class="playlist-row__more"
               type="button"
-              :aria-label="`More for ${playlist.name}`"
-              title="More"
+              :aria-label="t('More for {name}', { name: playlist.name })"
+              :title="t('More')"
               @click.stop="openMenu($event, playlist)"
             >
               <EllipsisVertical :size="13" :stroke-width="2" />
@@ -170,7 +173,9 @@ function isActive(path: string): boolean {
           @click="auth.signIn()"
         >
           <AudioLines :size="15" :stroke-width="2" />
-          <span>{{ auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music' }}</span>
+          <span>
+            {{ t(auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music') }}
+          </span>
         </button>
         <p v-if="auth.error" class="sidebar__error">{{ auth.error }}</p>
       </template>
@@ -180,10 +185,15 @@ function isActive(path: string): boolean {
         <div class="profile__meta">
           <p class="profile__name u-clip">{{ auth.displayLabel }}</p>
           <p class="profile__status u-clip">
-            {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : 'Connected' }}
+            {{ auth.storefront ? `Apple Music · ${auth.storefront.toUpperCase()}` : t('Connected') }}
           </p>
         </div>
-        <button class="profile__action" type="button" aria-label="Sign out" @click="auth.signOut()">
+        <button
+          class="profile__action"
+          type="button"
+          :aria-label="t('Sign out')"
+          @click="auth.signOut()"
+        >
           <LogOut :size="15" :stroke-width="1.9" />
         </button>
       </div>
@@ -195,7 +205,7 @@ function isActive(path: string): boolean {
           :class="{ 'settings-link--active': route.name === 'settings' }"
         >
           <Settings2 :size="15" :stroke-width="1.8" />
-          <span>Settings</span>
+          <span>{{ t('Settings') }}</span>
         </RouterLink>
         <RouterLink
           to="/help"
@@ -203,7 +213,7 @@ function isActive(path: string): boolean {
           :class="{ 'settings-link--active': route.name === 'help' }"
         >
           <CircleHelp :size="15" :stroke-width="1.8" />
-          <span>Help</span>
+          <span>{{ t('Help') }}</span>
         </RouterLink>
       </div>
     </div>

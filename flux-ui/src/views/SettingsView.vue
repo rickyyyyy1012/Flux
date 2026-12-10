@@ -5,6 +5,7 @@ import { computed, onMounted, ref } from 'vue'
 import AccentPicker from '@/components/AccentPicker.vue'
 import FluxMark from '@/components/FluxMark.vue'
 import SpringToggle from '@/components/SpringToggle.vue'
+import { LOCALES, t } from '@/i18n'
 import { requestAppInfo, type AppInfo } from '@/services/ipc'
 import { music } from '@/services/musickit'
 import { SHORTCUTS } from '@/services/shortcuts'
@@ -61,8 +62,8 @@ const storefrontLabel = computed(() => {
   return auth.storefrontName ? `${code} · ${auth.storefrontName}` : code
 })
 const tokenStatus = computed(() => {
-  if (!auth.isSignedIn) return 'Signed out'
-  return music.userToken ? 'Session active' : 'Session pending'
+  if (!auth.isSignedIn) return t('Signed out')
+  return music.userToken ? t('Session active') : t('Session pending')
 })
 
 const resolutionOptions: { value: CoverSize; label: string; hint: string }[] = [
@@ -80,7 +81,7 @@ function flash(message: string): void {
 function clearListening(): void {
   listening.clear()
   confirmingClear.value = false
-  listenFeedback.value = 'Listening history cleared.'
+  listenFeedback.value = t('Listening history cleared.')
   window.setTimeout(() => (listenFeedback.value = null), 3200)
 }
 
@@ -89,9 +90,9 @@ async function refreshLibrary(): Promise<void> {
   refreshing.value = true
   try {
     await library.refreshAll()
-    flash(`Library refreshed. ${library.playlists.length} playlists loaded.`)
+    flash(t('Library refreshed. {count} playlists loaded.', { count: library.playlists.length }))
   } catch {
-    flash('Could not refresh the library. Try again.')
+    flash(t('Could not refresh the library. Try again.'))
   } finally {
     refreshing.value = false
   }
@@ -101,15 +102,15 @@ async function refreshLibrary(): Promise<void> {
 <template>
   <section class="settings view">
     <header class="settings__head">
-      <p class="eyebrow">Preferences</p>
-      <h1 class="settings__title">Settings</h1>
-      <p class="settings__sub">Themes, playback behaviour and your Apple Music session.</p>
+      <p class="eyebrow">{{ t('Preferences') }}</p>
+      <h1 class="settings__title">{{ t('Settings') }}</h1>
+      <p class="settings__sub">{{ t('Themes, playback behaviour and your Apple Music session.') }}</p>
     </header>
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Appearance &amp; Themes</h2>
-        <p>Pick a palette. The window repaints as soon as you choose.</p>
+        <h2>{{ t('Appearance & Themes') }}</h2>
+        <p>{{ t('Pick a palette. The window repaints as soon as you choose.') }}</p>
       </div>
 
       <div class="themes">
@@ -141,9 +142,9 @@ async function refreshLibrary(): Promise<void> {
 
       <div class="accent-block">
         <div class="accent-block__head">
-          <p class="accent-block__title">Accent colour</p>
+          <p class="accent-block__title">{{ t('Accent colour') }}</p>
           <p class="accent-block__hint">
-            Buttons, the playing row, the progress bar and focus rings use this colour.
+            {{ t('Buttons, the playing row, the progress bar and focus rings use this colour.') }}
           </p>
         </div>
         <AccentPicker />
@@ -152,59 +153,59 @@ async function refreshLibrary(): Promise<void> {
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Playback &amp; Audio</h2>
-        <p>Small changes that alter how playback behaves.</p>
+        <h2>{{ t('Playback & Audio') }}</h2>
+        <p>{{ t('Small changes that alter how playback behaves.') }}</p>
       </div>
 
       <div class="rows">
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">Dynamic Hero Glow</p>
-            <p class="row__hint">Sample the real cover art and tint the playlist header with it.</p>
+            <p class="row__title">{{ t('Dynamic Hero Glow') }}</p>
+            <p class="row__hint">{{ t('Sample the real cover art and tint the playlist header with it.') }}</p>
           </div>
-          <SpringToggle v-model="settings.dynamicGlow" label="Dynamic Hero Glow" />
+          <SpringToggle v-model="settings.dynamicGlow" :label="t('Dynamic Hero Glow')" />
         </div>
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">Reduced Motion</p>
-            <p class="row__hint">Calm the page, card and list animations.</p>
+            <p class="row__title">{{ t('Reduced Motion') }}</p>
+            <p class="row__hint">{{ t('Calm the page, card and list animations.') }}</p>
           </div>
-          <SpringToggle v-model="settings.reducedMotion" label="Reduced Motion" />
+          <SpringToggle v-model="settings.reducedMotion" :label="t('Reduced Motion')" />
         </div>
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">Autoplay Similar Tracks</p>
-            <p class="row__hint">When a queue ends, keep playing from the same album.</p>
+            <p class="row__title">{{ t('Autoplay Similar Tracks') }}</p>
+            <p class="row__hint">{{ t('When a queue ends, keep playing from the same album.') }}</p>
           </div>
-          <SpringToggle v-model="settings.autoplaySimilar" label="Autoplay Similar Tracks" />
+          <SpringToggle v-model="settings.autoplaySimilar" :label="t('Autoplay Similar Tracks')" />
         </div>
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">Gapless Queue Preload</p>
-            <p class="row__hint">Send the whole playlist to the player so the next song is ready.</p>
+            <p class="row__title">{{ t('Gapless Queue Preload') }}</p>
+            <p class="row__hint">{{ t('Send the whole playlist to the player so the next song is ready.') }}</p>
           </div>
-          <SpringToggle v-model="settings.gaplessPreload" label="Gapless Queue Preload" />
+          <SpringToggle v-model="settings.gaplessPreload" :label="t('Gapless Queue Preload')" />
         </div>
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">Discord Rich Presence</p>
+            <p class="row__title">{{ t('Discord Rich Presence') }}</p>
             <p class="row__hint">
-              Show the current track on your Discord profile. It uses the Discord app on this PC.
+              {{ t('Show the current track on your Discord profile. It uses the Discord app on this PC.') }}
             </p>
           </div>
-          <SpringToggle v-model="settings.discordPresence" label="Discord Rich Presence" />
+          <SpringToggle v-model="settings.discordPresence" :label="t('Discord Rich Presence')" />
         </div>
 
         <div class="row">
           <div class="row__copy">
-            <p class="row__title">Cover Art Resolution</p>
-            <p class="row__hint">Higher resolution costs a little more bandwidth.</p>
+            <p class="row__title">{{ t('Cover Art Resolution') }}</p>
+            <p class="row__hint">{{ t('Higher resolution costs a little more bandwidth.') }}</p>
           </div>
-          <div class="segmented" role="group" aria-label="Cover Art Resolution">
+          <div class="segmented" role="group" :aria-label="t('Cover Art Resolution')">
             <button
               v-for="option in resolutionOptions"
               :key="option.value"
@@ -214,8 +215,8 @@ async function refreshLibrary(): Promise<void> {
               :aria-pressed="settings.coverSize === option.value"
               @click="settings.coverSize = option.value"
             >
-              <span>{{ option.label }}</span>
-              <span class="segmented__hint">{{ option.hint }}</span>
+              <span>{{ t(option.label) }}</span>
+              <span class="segmented__hint">{{ t(option.hint) }}</span>
             </button>
           </div>
         </div>
@@ -224,8 +225,8 @@ async function refreshLibrary(): Promise<void> {
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Keyboard shortcuts</h2>
-        <p>They work on any page. On a Mac, use Cmd in place of Ctrl.</p>
+        <h2>{{ t('Keyboard shortcuts') }}</h2>
+        <p>{{ t('They work on any page. On a Mac, use Cmd in place of Ctrl.') }}</p>
       </div>
 
       <ul class="keys">
@@ -233,29 +234,50 @@ async function refreshLibrary(): Promise<void> {
           <span class="keys__combo">
             <kbd v-for="key in shortcut.keys" :key="key">{{ key }}</kbd>
           </span>
-          <span class="keys__action">{{ shortcut.action }}</span>
+          <span class="keys__action">{{ t(shortcut.action) }}</span>
         </li>
       </ul>
     </section>
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Getting started</h2>
-        <p>The welcome guide opens once on a new install. Watch it again here.</p>
+        <h2>{{ t('Getting started') }}</h2>
+        <p>{{ t('The welcome guide opens once on a new install. Watch it again here.') }}</p>
       </div>
 
       <div class="action">
         <button class="action__button" type="button" @click="ui.openGuide()">
           <Sparkles :size="14" :stroke-width="2" />
-          <span>Show the welcome guide again</span>
+          <span>{{ t('Show the welcome guide again') }}</span>
         </button>
       </div>
     </section>
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Library &amp; Cache</h2>
-        <p>Cached tracks make replays instant. Clear them when your library changes.</p>
+        <h2>{{ t('Language') }}</h2>
+        <p>{{ t('Pick the language of the app. The change applies at once.') }}</p>
+      </div>
+
+      <div class="segmented" role="group" :aria-label="t('Language')">
+        <button
+          v-for="item in LOCALES"
+          :key="item.id"
+          class="segmented__item"
+          :class="{ 'segmented__item--active': settings.locale === item.id }"
+          type="button"
+          :aria-pressed="settings.locale === item.id"
+          @click="settings.setLanguage(item.id)"
+        >
+          <span>{{ item.name }}</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>{{ t('Library & Cache') }}</h2>
+        <p>{{ t('Cached tracks make replays instant. Clear them when your library changes.') }}</p>
       </div>
 
       <div class="action">
@@ -266,7 +288,7 @@ async function refreshLibrary(): Promise<void> {
           @click="refreshLibrary"
         >
           <RefreshCw :size="14" :stroke-width="2" :class="{ 'action__spin': refreshing }" />
-          <span>{{ refreshing ? 'Refreshing…' : 'Refresh Library & Clear Playlist Cache' }}</span>
+          <span>{{ refreshing ? t('Refreshing…') : t('Refresh Library & Clear Playlist Cache') }}</span>
         </button>
         <Transition name="fade">
           <p v-if="feedback" class="action__feedback">{{ feedback }}</p>
@@ -276,24 +298,24 @@ async function refreshLibrary(): Promise<void> {
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Your listening</h2>
-        <p>Play counts and times stay on this computer. They are never sent anywhere.</p>
+        <h2>{{ t('Your listening') }}</h2>
+        <p>{{ t('Play counts and times stay on this computer. They are never sent anywhere.') }}</p>
       </div>
 
       <div class="action">
         <template v-if="confirmingClear">
-          <p class="action__confirm">Clear all listening history? This cannot be undone.</p>
+          <p class="action__confirm">{{ t('Clear all listening history? This cannot be undone.') }}</p>
           <button class="action__button action__button--danger" type="button" @click="clearListening">
             <Trash2 :size="14" :stroke-width="2" />
-            <span>Yes, clear history</span>
+            <span>{{ t('Yes, clear history') }}</span>
           </button>
           <button class="action__button" type="button" @click="confirmingClear = false">
-            <span>Cancel</span>
+            <span>{{ t('Cancel') }}</span>
           </button>
         </template>
         <button v-else class="action__button" type="button" @click="confirmingClear = true">
           <Trash2 :size="14" :stroke-width="2" />
-          <span>Clear my listening history</span>
+          <span>{{ t('Clear my listening history') }}</span>
         </button>
         <Transition name="fade">
           <p v-if="listenFeedback" class="action__feedback">{{ listenFeedback }}</p>
@@ -303,24 +325,24 @@ async function refreshLibrary(): Promise<void> {
 
     <section class="panel">
       <div class="panel__head">
-        <h2>Account &amp; Session</h2>
-        <p>The user token is stored encrypted on this computer.</p>
+        <h2>{{ t('Account & Session') }}</h2>
+        <p>{{ t('The user token is stored encrypted on this computer.') }}</p>
       </div>
 
       <div class="account">
         <div class="account__item">
-          <span class="account__label">Storefront</span>
+          <span class="account__label">{{ t('Storefront') }}</span>
           <span class="account__value">{{ storefrontLabel }}</span>
         </div>
         <div class="account__item">
-          <span class="account__label">Token status</span>
+          <span class="account__label">{{ t('Token status') }}</span>
           <span class="account__value account__value--status">
             <ShieldCheck :size="13" :stroke-width="2" />
             {{ tokenStatus }}
           </span>
         </div>
         <div class="account__item">
-          <span class="account__label">Signed in as</span>
+          <span class="account__label">{{ t('Signed in as') }}</span>
           <span class="account__value">{{ auth.displayLabel }}</span>
         </div>
       </div>
@@ -334,7 +356,7 @@ async function refreshLibrary(): Promise<void> {
           @click="auth.signOut()"
         >
           <LogOut :size="14" :stroke-width="2" />
-          <span>Sign Out</span>
+          <span>{{ t('Sign Out') }}</span>
         </button>
         <button
           v-else
@@ -344,16 +366,18 @@ async function refreshLibrary(): Promise<void> {
           @click="auth.signIn()"
         >
           <Sparkles :size="14" :stroke-width="2" />
-          <span>{{ auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music' }}</span>
+          <span>{{ auth.signingIn ? t('Opening Apple Music…') : t('Sign in to Apple Music') }}</span>
         </button>
-        <p class="account__note">{{ settings.activeTheme.name }} theme · saved on this device</p>
+        <p class="account__note">
+          {{ t('{name} theme · saved on this device', { name: settings.activeTheme.name }) }}
+        </p>
       </div>
     </section>
 
     <section class="panel">
       <div class="panel__head">
-        <h2>About &amp; System Versions</h2>
-        <p>What this build runs on.</p>
+        <h2>{{ t('About & System Versions') }}</h2>
+        <p>{{ t('What this build runs on.') }}</p>
       </div>
 
       <div class="about__brand">
@@ -362,7 +386,7 @@ async function refreshLibrary(): Promise<void> {
         </span>
         <div class="about__brand-copy">
           <p class="about__name">Flux v1</p>
-          <p class="about__sub">Apple Music desktop client</p>
+          <p class="about__sub">{{ t('Apple Music desktop client') }}</p>
         </div>
       </div>
 

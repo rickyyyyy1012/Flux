@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import type { Playlist, PlaylistSearchResults, Track } from '@/types'
+import { t } from '@/i18n'
 import {
   fetchCatalogPlaylistTracks,
   fetchLibraryPlaylists,
@@ -202,7 +203,7 @@ export const useLibraryStore = defineStore('library', () => {
       remote.value = await fetchLibraryPlaylists()
       loaded.value = true
     } catch (cause) {
-      error.value = messageOf(cause, 'Could not load your library.')
+      error.value = messageOf(cause, t('Could not load your library.'))
     } finally {
       loading.value = false
     }
@@ -234,7 +235,7 @@ export const useLibraryStore = defineStore('library', () => {
       trackCache.value = { ...trackCache.value, [playlist.id]: tracks }
       playlist.tracksLoaded = true
     } catch (cause) {
-      error.value = messageOf(cause, 'Could not load this playlist.')
+      error.value = messageOf(cause, t('Could not load this playlist.'))
     } finally {
       const next = { ...trackLoading.value }
       delete next[playlist.id]
@@ -244,13 +245,13 @@ export const useLibraryStore = defineStore('library', () => {
 
   /** Makes a playlist that lives in this app; Apple never hears about it. */
   function createPlaylist(name: string): Playlist {
-    const clean = name.trim() || 'New playlist'
+    const clean = name.trim() || t('New playlist')
     const id = `local-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
     const playlist: Playlist = {
       id,
       name: clean,
       description: '',
-      badge: 'On this device',
+      badge: t('On this device'),
       hue: hueFromText(clean),
       trackCount: 0,
       tracks: [],
@@ -353,7 +354,7 @@ export const useLibraryStore = defineStore('library', () => {
     }
     if (!hasUserToken()) {
       searchResults.value = { playlists: [], tracks: [] }
-      searchError.value = 'Sign in to search Apple Music.'
+      searchError.value = t('Sign in to search Apple Music.')
       return
     }
 
@@ -366,7 +367,7 @@ export const useLibraryStore = defineStore('library', () => {
     } catch (cause) {
       if (sequence !== searchSequence) return
       searchResults.value = { playlists: [], tracks: [] }
-      searchError.value = messageOf(cause, 'Search failed.')
+      searchError.value = messageOf(cause, t('Search failed.'))
     } finally {
       if (sequence === searchSequence) searching.value = false
     }

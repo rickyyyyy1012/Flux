@@ -3,12 +3,13 @@ import { Disc3, ListMusic, Music4, Search, Sparkles, Users } from 'lucide-vue-ne
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { t } from '@/i18n'
 import { THEMES, useSettingsStore } from '@/stores/settings'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
 import type { CommandItem, CommandKind } from '@/utils/commandSearch'
-import { resultCountLabel, searchCommands } from '@/utils/commandSearch'
+import { searchCommands } from '@/utils/commandSearch'
 
 const ui = useUiStore()
 const library = useLibraryStore()
@@ -122,18 +123,18 @@ async function run(item: CommandItem): Promise<void> {
       const index = THEMES.findIndex((theme) => theme.id === settings.theme)
       const next = THEMES[(index + 1) % THEMES.length]
       settings.setTheme(next.id)
-      ui.showToast(`${next.name} theme`)
+      ui.showToast(t('{name} theme', { name: next.name }))
     }
     return
   }
 
   if (item.kind === 'song' && item.track) {
     if (!player.canPlay) {
-      ui.showToast('Sign in to play a song')
+      ui.showToast(t('Sign in to play a song'))
       return
     }
     await player.playTrack(item.track)
-    ui.showToast(`Playing “${item.track.title}”`)
+    ui.showToast(t('Playing “{title}”', { title: item.track.title }))
     return
   }
 
@@ -156,7 +157,7 @@ async function run(item: CommandItem): Promise<void> {
       role="presentation"
       @mousedown.self="ui.closePalette()"
     >
-      <div class="palette__dialog" role="dialog" aria-modal="true" aria-label="Search Flux">
+      <div class="palette__dialog" role="dialog" aria-modal="true" :aria-label="t('Search Flux')">
         <div class="palette__field">
           <Search :size="17" :stroke-width="1.9" class="palette__icon" />
           <input
@@ -164,10 +165,10 @@ async function run(item: CommandItem): Promise<void> {
             v-model="query"
             type="text"
             class="palette__input"
-            placeholder="Search songs, artists, albums, playlists…"
+            :placeholder="t('Search songs, artists, albums, playlists…')"
             autocomplete="off"
             spellcheck="false"
-            aria-label="Search songs, artists, albums, playlists and actions"
+            :aria-label="t('Search songs, artists, albums, playlists and actions')"
             aria-controls="command-results"
             @keydown="onKey"
           />
@@ -175,13 +176,13 @@ async function run(item: CommandItem): Promise<void> {
         </div>
 
         <p class="palette__count" aria-live="polite">
-          {{ resultCountLabel(results.total) }}
-          <span v-if="query.trim()"> for “{{ query.trim() }}”</span>
+          {{ results.total === 1 ? t('1 result') : t('{count} results', { count: results.total }) }}
+          <span v-if="query.trim()">{{ t('for “{query}”', { query: query.trim() }) }}</span>
         </p>
 
-        <div id="command-results" class="palette__body" role="listbox" aria-label="Results">
+        <div id="command-results" class="palette__body" role="listbox" :aria-label="t('Results')">
           <div v-for="group in rows" :key="group.kind" class="group">
-            <p class="group__label">{{ group.label }}</p>
+            <p class="group__label">{{ t(group.label) }}</p>
             <button
               v-for="row in group.items"
               :key="row.item.id"
@@ -198,20 +199,20 @@ async function run(item: CommandItem): Promise<void> {
                 <component :is="ICONS[row.item.kind]" :size="15" :stroke-width="1.9" />
               </span>
               <span class="row__copy">
-                <span class="row__title u-clip">{{ row.item.title }}</span>
-                <span class="row__sub u-clip">{{ row.item.subtitle }}</span>
+                <span class="row__title u-clip">{{ t(row.item.title) }}</span>
+                <span class="row__sub u-clip">{{ t(row.item.subtitle) }}</span>
               </span>
               <span class="row__verb">
-                {{ row.item.kind === 'song' ? 'Play' : row.item.kind === 'action' ? 'Run' : 'Open' }}
+                {{ row.item.kind === 'song' ? t('Play') : row.item.kind === 'action' ? t('Run') : t('Open') }}
               </span>
             </button>
           </div>
 
           <div v-if="!results.total" class="empty">
-            <p class="empty__title">No matches for “{{ query.trim() }}”.</p>
+            <p class="empty__title">{{ t('No matches for “{query}”.', { query: query.trim() }) }}</p>
             <p class="empty__hint">
-              Try a song, artist, album or playlist. Press <kbd>Ctrl</kbd> <kbd>K</kbd> to open this
-              box from any page.
+              {{ t('Try a song, artist, album or playlist. Press') }} <kbd>Ctrl</kbd> <kbd>K</kbd>
+              {{ t('to open this box from any page.') }}
             </p>
           </div>
         </div>
@@ -219,7 +220,7 @@ async function run(item: CommandItem): Promise<void> {
         <footer class="palette__foot">
           <span v-for="hint in FOOTER" :key="hint.label" class="palette__hint">
             <kbd v-for="key in hint.keys" :key="key" class="palette__key">{{ key }}</kbd>
-            {{ hint.label }}
+            {{ t(hint.label) }}
           </span>
           <span class="palette__brand">Flux</span>
         </footer>

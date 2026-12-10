@@ -2,6 +2,7 @@
 import { Play } from 'lucide-vue-next'
 
 import CoverArt from './CoverArt.vue'
+import { t } from '@/i18n'
 
 interface CardItem {
   id: string
@@ -17,7 +18,12 @@ const emit = defineEmits<{ play: []; open: [] }>()
 
 <template>
   <article class="card" :style="{ '--card-hue': props.item.hue, '--i': props.index }">
-    <button class="card__art" type="button" :aria-label="`Open ${item.name}`" @click="emit('open')">
+    <button
+      class="card__art"
+      type="button"
+      :aria-label="t('Open {name}', { name: item.name })"
+      @click="emit('open')"
+    >
       <CoverArt :title="item.name" :hue="item.hue" :artwork-url="item.artworkUrl" :radius="12" />
       <span class="card__play" role="presentation" @click.stop="emit('play')">
         <Play :size="17" fill="currentColor" :stroke-width="0" />

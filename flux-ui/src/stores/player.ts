@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import type { Playlist, Track } from '@/types'
+import { t } from '@/i18n'
 import { fetchAlbumTracks } from '@/services/appleMusic'
 import { music } from '@/services/musickit'
 import { useAuthStore } from '@/stores/auth'
@@ -90,7 +91,7 @@ export const usePlayerStore = defineStore('player', () => {
     try {
       await music.playSongs(ids, preload ? index.value : 0)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+      error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
 
@@ -114,7 +115,7 @@ export const usePlayerStore = defineStore('player', () => {
     try {
       await music.playSongs([track.appleId], 0)
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+      error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
 
@@ -138,7 +139,7 @@ export const usePlayerStore = defineStore('player', () => {
       await music.playSongs(ids, 0)
       error.value = null
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+      error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
 
@@ -197,7 +198,7 @@ export const usePlayerStore = defineStore('player', () => {
       isPlaying.value = await music.togglePlayPause()
       error.value = null
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+      error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
 
@@ -213,7 +214,7 @@ export const usePlayerStore = defineStore('player', () => {
       await music.skipToNext()
       error.value = null
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+      error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
 
@@ -231,7 +232,7 @@ export const usePlayerStore = defineStore('player', () => {
       await music.skipToPrevious()
       error.value = null
     } catch (cause) {
-      error.value = cause instanceof Error ? cause.message : 'Playback failed.'
+      error.value = cause instanceof Error ? cause.message : t('Playback failed.')
     }
   }
 

@@ -2,6 +2,7 @@
 import { ChartColumn, Clock, Flame, ListMusic, Users } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
+import { localeTag, t } from '@/i18n'
 import { useListeningStore } from '@/stores/listening'
 import { formatListenTime, summarise, type ListeningRange } from '@/utils/listening'
 
@@ -17,9 +18,11 @@ const RANGES: { value: ListeningRange; label: string }[] = [
 const summary = computed(() => summarise(listening.data, range.value))
 const hasPlays = computed(() => summary.value.plays > 0)
 const peak = computed(() => Math.max(1, ...summary.value.bars.map((bar) => bar.ms)))
-const chartTitle = computed(() => (range.value === 'week' ? 'Last 7 days' : 'Last 30 days'))
-const rangeLabel = computed(
-  () => RANGES.find((option) => option.value === range.value)?.label.toLowerCase() ?? '',
+const chartTitle = computed(() =>
+  range.value === 'week' ? t('Last 7 days') : t('Last 30 days'),
+)
+const rangeLabel = computed(() =>
+  t(RANGES.find((option) => option.value === range.value)?.label ?? '').toLowerCase(),
 )
 
 function barHeight(ms: number): string {
@@ -27,11 +30,11 @@ function barHeight(ms: number): string {
 }
 
 function shortDay(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' })
+  return new Date(`${date}T12:00:00`).toLocaleDateString(localeTag(), { weekday: 'short' })
 }
 
 function longDay(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(localeTag(), {
     day: 'numeric',
     month: 'short',
   })
@@ -42,56 +45,56 @@ function barTitle(date: string, ms: number): string {
 }
 
 function playsLabel(count: number): string {
-  return count === 1 ? '1 play' : `${count} plays`
+  return count === 1 ? t('1 play') : t('{count} plays', { count })
 }
 
 const cards = computed(() => [
   {
     icon: Clock,
-    label: 'Listening time',
+    label: t('Listening time'),
     value: formatListenTime(summary.value.totalMs),
     hint: rangeLabel.value,
   },
   {
     icon: ListMusic,
-    label: 'Plays',
+    label: t('Plays'),
     value: String(summary.value.plays),
-    hint: 'tracks started',
+    hint: t('tracks started'),
   },
   {
     icon: Users,
-    label: 'Different artists',
+    label: t('Different artists'),
     value: String(summary.value.artists),
     hint: rangeLabel.value,
   },
   {
     icon: Flame,
-    label: 'Longest day',
+    label: t('Longest day'),
     value: summary.value.longestDay ? longDay(summary.value.longestDay.date) : '—',
     hint: summary.value.longestDay
       ? formatListenTime(summary.value.longestDay.ms)
-      : 'nothing counted yet',
+      : t('nothing counted yet'),
   },
 ])
 
 const emptyTitle = computed(() => {
-  if (range.value === 'week') return 'No plays this week yet'
-  if (range.value === 'month') return 'No plays this month yet'
-  return 'Nothing counted yet'
+  if (range.value === 'week') return t('No plays this week yet')
+  if (range.value === 'month') return t('No plays this month yet')
+  return t('Nothing counted yet')
 })
 </script>
 
 <template>
   <section class="listening view">
     <header class="listening__head">
-      <p class="eyebrow">Listening</p>
-      <h1 class="listening__title">Your listening</h1>
+      <p class="eyebrow">{{ t('Listening') }}</p>
+      <h1 class="listening__title">{{ t('Your listening') }}</h1>
       <p class="listening__sub">
-        Counted while tracks play, and saved on this computer only.
+        {{ t('Counted while tracks play, and saved on this computer only.') }}
       </p>
     </header>
 
-    <div class="range" role="group" aria-label="Time range">
+    <div class="range" role="group" :aria-label="t('Time range')">
       <button
         v-for="option in RANGES"
         :key="option.value"
@@ -101,7 +104,7 @@ const emptyTitle = computed(() => {
         :aria-pressed="range === option.value"
         @click="range = option.value"
       >
-        {{ option.label }}
+        {{ t(option.label) }}
       </button>
     </div>
 
@@ -120,7 +123,7 @@ const emptyTitle = computed(() => {
       <section class="panel">
         <div class="panel__head">
           <h2>{{ chartTitle }}</h2>
-          <p>Time listened per day.</p>
+          <p>{{ t('Time listened per day.') }}</p>
         </div>
         <div class="chart" :class="{ 'chart--dense': summary.barDays > 7 }">
           <div
@@ -144,7 +147,7 @@ const emptyTitle = computed(() => {
       <div class="tops">
         <section class="panel">
           <div class="panel__head">
-            <h2>Top artists</h2>
+            <h2>{{ t('Top artists') }}</h2>
           </div>
           <ol class="top">
             <li v-for="(entry, position) in summary.topArtists" :key="entry.name" class="top__row">
@@ -160,7 +163,7 @@ const emptyTitle = computed(() => {
 
         <section class="panel">
           <div class="panel__head">
-            <h2>Top songs</h2>
+            <h2>{{ t('Top songs') }}</h2>
           </div>
           <ol class="top">
             <li v-for="(entry, position) in summary.topSongs" :key="entry.name + entry.subtitle" class="top__row">
@@ -176,7 +179,7 @@ const emptyTitle = computed(() => {
 
         <section class="panel">
           <div class="panel__head">
-            <h2>Top albums</h2>
+            <h2>{{ t('Top albums') }}</h2>
           </div>
           <ol class="top">
             <li v-for="(entry, position) in summary.topAlbums" :key="entry.name" class="top__row">
@@ -198,8 +201,11 @@ const emptyTitle = computed(() => {
       </span>
       <h2>{{ emptyTitle }}</h2>
       <p>
-        Start a track and your plays will show up here. Time counts only while the music plays, so
-        a pause adds nothing.
+        {{
+          t(
+            'Start a track and your plays will show up here. Time counts only while the music plays, so a pause adds nothing.',
+          )
+        }}
       </p>
     </section>
   </section>

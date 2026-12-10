@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
 import { formatDuration } from '@/utils/format'
@@ -83,7 +84,7 @@ export function startGlobalShortcuts(): void {
       if (!player.hasQueue) return
       event.preventDefault()
       if (event.repeat) return
-      ui.showToast(player.isPlaying ? 'Paused' : 'Playing')
+      ui.showToast(player.isPlaying ? t('Paused') : t('Playing'))
       void player.toggle()
       return
     }
@@ -92,7 +93,11 @@ export function startGlobalShortcuts(): void {
       if (event.repeat) return
       event.preventDefault()
       player.toggleMute()
-      ui.showToast(player.isMuted ? 'Muted' : `Volume ${Math.round(player.volume * 100)}%`)
+      ui.showToast(
+        player.isMuted
+          ? t('Muted')
+          : t('Volume {percent}%', { percent: Math.round(player.volume * 100) }),
+      )
       return
     }
 
@@ -100,7 +105,7 @@ export function startGlobalShortcuts(): void {
       event.preventDefault()
       if (!player.hasQueue) return
       void player.next()
-      ui.showToast('Next track')
+      ui.showToast(t('Next track'))
       return
     }
 
@@ -108,7 +113,7 @@ export function startGlobalShortcuts(): void {
       event.preventDefault()
       if (!player.hasQueue) return
       void player.previous()
-      ui.showToast('Previous track')
+      ui.showToast(t('Previous track'))
       return
     }
 
@@ -119,7 +124,15 @@ export function startGlobalShortcuts(): void {
       const forward = key === 'ArrowRight'
       player.seekTo(player.positionMs + (forward ? step : -step))
       ui.showToast(
-        `${forward ? 'Forward' : 'Back'} ${step / 1000} s · ${formatDuration(player.positionMs)}`,
+        forward
+          ? t('Forward {seconds} s · {time}', {
+              seconds: step / 1000,
+              time: formatDuration(player.positionMs),
+            })
+          : t('Back {seconds} s · {time}', {
+              seconds: step / 1000,
+              time: formatDuration(player.positionMs),
+            }),
       )
       return
     }
@@ -128,7 +141,7 @@ export function startGlobalShortcuts(): void {
       event.preventDefault()
       const next = Math.min(1, Math.max(0, player.volume + (key === 'ArrowUp' ? VOLUME_STEP : -VOLUME_STEP)))
       player.setVolume(next)
-      ui.showToast(`Volume ${Math.round(next * 100)}%`)
+      ui.showToast(t('Volume {percent}%', { percent: Math.round(next * 100) }))
     }
   })
 }
