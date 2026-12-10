@@ -527,6 +527,9 @@ export const de: Record<string, string> = {
   'Lyrics not available for this song': 'Für diesen Titel gibt es keine Songtexte',
   'Flux shows lyrics that the music service sends for a song.':
     'Flux zeigt Songtexte, die der Musikdienst für einen Titel liefert.',
+  'No lyrics for this song': 'Keine Songtexte für diesen Titel',
+  'Lyrics come from LRCLIB, a free and open lyrics library.':
+    'Die Songtexte kommen von LRCLIB, einer freien und offenen Songtext-Bibliothek.',
   'Click a line to play from there': 'Klicke eine Zeile, um von dort zu spielen',
   'Close the search box, the queue or the lyrics':
     'Suche, Warteschlange oder Songtexte schließen',

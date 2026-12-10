@@ -467,6 +467,9 @@ public partial class MainWindow : Window
         core.Settings.IsPasswordAutosaveEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.AreHostObjectsAllowed = false;
+        // Public APIs such as LRCLIB ask clients to name themselves.
+        core.Settings.UserAgent =
+            $"{core.Settings.UserAgent} Flux/{typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.1.0"}";
 
         core.PermissionRequested += OnPermissionRequested;
         core.NewWindowRequested += OnNewWindowRequested;

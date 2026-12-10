@@ -132,8 +132,8 @@ function seek(line: LyricLine): void {
         <p v-if="lyricsStore.loading" class="stage__hint">{{ t('Loading lyrics…') }}</p>
 
         <div v-else-if="!lyricsStore.hasLyrics" class="stage__hint">
-          <p class="stage__hint-title">{{ t('Lyrics not available for this song') }}</p>
-          <p class="stage__hint-note">{{ t('Flux shows lyrics that the music service sends for a song.') }}</p>
+          <p class="stage__hint-title">{{ t('No lyrics for this song') }}</p>
+          <p class="stage__hint-note">{{ t('Lyrics come from LRCLIB, a free and open lyrics library.') }}</p>
         </div>
 
         <ol v-else class="stage__list">
