@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { Disc3, Heart, Play } from 'lucide-vue-next'
-import { computed, nextTick, ref } from 'vue'
+import { Disc3, EllipsisVertical, Heart, Play } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import EqualizerBars from './EqualizerBars.vue'
 import type { Track } from '@/types'
 import { useVirtualRows } from '@/composables/useVirtualRows'
 import { usePlayerStore } from '@/stores/player'
 import { useSettingsStore } from '@/stores/settings'
+import { useUiStore } from '@/stores/ui'
 import { resizeArtworkUrl } from '@/utils/artwork'
 import { formatDuration } from '@/utils/format'
 
@@ -21,6 +22,10 @@ const emit = defineEmits<{ play: [index: number] }>()
 
 const player = usePlayerStore()
 const settings = useSettingsStore()
+const ui = useUiStore()
+
+/** The row menu: "Play next" and "Add to queue" for one song. */
+const menu = ref<{ x: number; y: number; track: Track } | null>(null)
 
 /** Above this many rows the list only draws what is on screen. */
 const VIRTUAL_THRESHOLD = 60
@@ -60,6 +65,63 @@ function isActive(track: Track): boolean {
 function likeLabel(track: Track): string {
   return settings.isLiked(track) ? 'Remove like' : 'Like song'
 }
+
+function clampMenu(x: number, y: number, track: Track): void {
+  menu.value = {
+    x: Math.min(x, window.innerWidth - 196),
+    y: Math.min(y, window.innerHeight - 112),
+    track,
+  }
+}
+
+function openMenu(event: MouseEvent, track: Track): void {
+  clampMenu(event.clientX, event.clientY, track)
+}
+
+/** The hover button opens the same menu under the row. */
+function openMenuFromButton(event: MouseEvent, track: Track): void {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  clampMenu(rect.left - 120, rect.bottom + 6, track)
+}
+
+function runMenu(mode: 'next' | 'queue'): void {
+  const track = menu.value?.track
+  menu.value = null
+  if (!track) return
+  if (mode === 'next') {
+    player.insertNext(track)
+    ui.showToast(`Play next · ${track.title}`)
+    return
+  }
+  player.addToQueue(track)
+  ui.showToast('Added to queue')
+}
+
+/** A click anywhere else, Esc or a scroll closes the menu. */
+function onPointerDown(event: PointerEvent): void {
+  if ((event.target as HTMLElement | null)?.closest('.row-menu')) return
+  menu.value = null
+}
+
+function onEscape(event: KeyboardEvent): void {
+  if (event.key === 'Escape') menu.value = null
+}
+
+function closeMenu(): void {
+  menu.value = null
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onPointerDown)
+  document.addEventListener('keydown', onEscape)
+  window.addEventListener('scroll', closeMenu, true)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onPointerDown)
+  document.removeEventListener('keydown', onEscape)
+  window.removeEventListener('scroll', closeMenu, true)
+})
 
 function onPlay(index: number): void {
   emit('play', index)
@@ -114,6 +176,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
           :aria-setsize="count"
           :aria-label="`Play ${row.track.title} by ${row.track.artist}`"
           @click="onPlay(row.index)"
+          @contextmenu.prevent="openMenu($event, row.track)"
           @keydown.down.prevent="moveFocus(row.index, 1)"
           @keydown.up.prevent="moveFocus(row.index, -1)"
         >
@@ -163,6 +226,16 @@ async function moveFocus(index: number, step: number): Promise<void> {
           </span>
         </button>
 
+        <button
+          class="track-more"
+          type="button"
+          :aria-label="`More for ${row.track.title}`"
+          title="More"
+          @click.stop="openMenuFromButton($event, row.track)"
+        >
+          <EllipsisVertical :size="14" :stroke-width="2" />
+        </button>
+
         <!-- Its own button, so the row button keeps valid markup. -->
         <button
           class="track-like"
@@ -189,6 +262,23 @@ async function moveFocus(index: number, step: number): Promise<void> {
       />
     </div>
   </div>
+
+  <Teleport to="body">
+    <div
+      v-if="menu"
+      class="row-menu"
+      role="menu"
+      :style="{ left: `${menu.x}px`, top: `${menu.y}px` }"
+    >
+      <p class="row-menu__title u-clip">{{ menu.track.title }}</p>
+      <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('next')">
+        Play next
+      </button>
+      <button class="row-menu__item" type="button" role="menuitem" @click="runMenu('queue')">
+        Add to queue
+      </button>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -216,8 +306,8 @@ async function moveFocus(index: number, step: number): Promise<void> {
   top: 0;
   z-index: 2;
   height: 32px;
-  /* The right padding leaves room for the heart, as each row does. */
-  padding: 0 46px 0 12px;
+  /* The right padding leaves room for the two row buttons, as each row does. */
+  padding: 0 78px 0 12px;
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.12em;
@@ -245,7 +335,8 @@ async function moveFocus(index: number, step: number): Promise<void> {
   flex: 0 0 54px;
 }
 
-/* Sits in the space the row leaves free, so no nested buttons are needed. */
+/* The same sit in the free space, so no nested buttons are needed. */
+.track-more,
 .track-like {
   position: absolute;
   right: 10px;
@@ -264,10 +355,26 @@ async function moveFocus(index: number, step: number): Promise<void> {
     background 0.16s ease;
 }
 
+.track-more {
+  right: 38px;
+}
+
 .track-item:hover .track-like,
-.track-item:focus-within .track-like,
+.track-item:hover .track-more,
+.track-item:focus-within .track-more,
 .track-like--on {
   opacity: 1;
+}
+
+.track-more:hover {
+  color: var(--flux-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.track-more:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--flux-focus);
+  outline-offset: 1px;
 }
 
 .track-like:hover {
@@ -289,7 +396,7 @@ async function moveFocus(index: number, step: number): Promise<void> {
   position: relative;
   width: 100%;
   height: 54px;
-  padding: 0 46px 0 12px;
+  padding: 0 78px 0 12px;
   border-radius: 9px;
   text-align: left;
   color: var(--flux-text-muted);
@@ -445,5 +552,45 @@ async function moveFocus(index: number, step: number): Promise<void> {
 .track__duration {
   font-size: 11.5px;
   color: var(--flux-text-dim);
+}
+
+/* Row menu, drawn on top of everything at the pointer. */
+.row-menu {
+  position: fixed;
+  z-index: 70;
+  width: 184px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline-strong);
+  box-shadow: 0 22px 50px -26px rgba(0, 0, 0, 0.95);
+}
+
+.row-menu__title {
+  padding: 5px 8px 4px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--flux-text-dim);
+}
+
+.row-menu__item {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--flux-text);
+}
+
+.row-menu__item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.row-menu__item:focus-visible {
+  outline: 2px solid var(--flux-focus);
+  outline-offset: -2px;
 }
 </style>
