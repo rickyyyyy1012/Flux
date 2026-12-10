@@ -1,3 +1,4 @@
+/** Apple Music artwork descriptor from the REST API. */
 export interface Artwork {
   url?: string
   width?: number
