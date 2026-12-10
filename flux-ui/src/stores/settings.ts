@@ -49,6 +49,8 @@ interface PersistedSettings {
   coverSize: CoverSize
   discordPresence: boolean
   accent: string | null
+  /** True after the welcome guide is finished or skipped; it never shows again. */
+  guideFinished: boolean
   /** Liked songs, newest first. Apple has no endpoint that lists ratings, so
    *  this saved list is what the Liked Songs page reads. */
   likes: Track[]
@@ -63,6 +65,7 @@ const DEFAULTS: PersistedSettings = {
   coverSize: 200,
   discordPresence: false,
   accent: null,
+  guideFinished: false,
   likes: [],
 }
 
@@ -113,6 +116,8 @@ function readStored(): PersistedSettings {
           ? parsed.discordPresence
           : DEFAULTS.discordPresence,
       accent: normalizeAccent(parsed.accent),
+      guideFinished:
+        typeof parsed.guideFinished === 'boolean' ? parsed.guideFinished : DEFAULTS.guideFinished,
       likes: readLikes(parsed.likes),
     }
   } catch {
@@ -132,6 +137,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const discordPresence = ref(stored.discordPresence)
   /** A custom accent in `#rrggbb`; null follows the theme accent. */
   const accent = ref<string | null>(stored.accent)
+  /** True after the welcome guide is finished or skipped. */
+  const guideFinished = ref(stored.guideFinished)
   /** Liked songs, newest first. */
   const likes = ref<Track[]>(stored.likes)
 
@@ -197,6 +204,7 @@ export const useSettingsStore = defineStore('settings', () => {
       coverSize: coverSize.value,
       discordPresence: discordPresence.value,
       accent: accent.value,
+      guideFinished: guideFinished.value,
       likes: likes.value,
     }
     try {
@@ -217,6 +225,7 @@ export const useSettingsStore = defineStore('settings', () => {
       coverSize,
       discordPresence,
       accent,
+      guideFinished,
       likes,
     ],
     persist,
@@ -232,6 +241,7 @@ export const useSettingsStore = defineStore('settings', () => {
     discordPresence,
     accent,
     activeTheme,
+    guideFinished,
     likes,
     setTheme,
     setAccent,
