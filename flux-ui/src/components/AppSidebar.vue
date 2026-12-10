@@ -364,7 +364,7 @@ function isActive(path: string): boolean {
 }
 
 .profile__action:focus-visible {
-  outline: 2px solid var(--flux-accent);
+  outline: 2px solid var(--flux-focus);
   outline-offset: 1px;
 }
 
