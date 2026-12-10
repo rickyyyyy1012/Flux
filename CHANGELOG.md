@@ -14,12 +14,12 @@ All notable changes to Flux. This is the first update since v1.0.0.
 - Play, pause, next, previous, seek and volume from the player bar.
 - Media keys and the Windows media card can control Flux.
 - A small mini player stays on top of other windows. Press `Ctrl+Shift+M` to show or hide it.
-- The player bar has likes, lyrics, the queue and a mini-player toggle.
+- The player bar has likes, lyrics and the queue.
 - The now playing title and row highlight follow the player, not the click.
 
 ### Library and browsing
 
-- Search your Apple Music catalogue and your own playlists. `Ctrl+K` opens the search box from any page.
+- Search the Apple Music catalogue for songs and playlists. `Ctrl+K` opens the search box from any page.
 - Filter the open playlist by title, artist or album, and sort by title, artist, album or duration.
 - Long playlists use a virtual list, so scrolling stays smooth with hundreds of songs.
 - Like any song and open **Liked Songs** from the sidebar.
@@ -43,7 +43,7 @@ All notable changes to Flux. This is the first update since v1.0.0.
 
 ### Listening stats
 
-- A **Your listening** page with your listening time, top artists and top tracks.
+- A **Your listening** page with your listening time, top artists and top songs.
 - Play counts and times stay on this computer. They are never sent anywhere.
 - Clear the listening history from Settings when you want a fresh start.
 
