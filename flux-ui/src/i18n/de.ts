@@ -217,6 +217,28 @@ export const de: Record<string, string> = {
   'Fades the current song out and the next one in. One player cannot play two songs at once.':
     'Blendet den laufenden Titel aus und den nächsten ein. Ein Player kann nicht zwei Titel gleichzeitig spielen.',
   Off: 'Aus',
+  'Flux {version} is available': 'Flux {version} ist verfügbar',
+  'Update ready': 'Update bereit',
+  'A new version is ready. You can download it now or later.':
+    'Eine neue Version ist bereit. Du kannst sie jetzt herunterladen oder später.',
+  'The installer is downloaded. Install it now to restart with the new version.':
+    'Der Installer ist heruntergeladen. Installiere ihn jetzt, um mit der neuen Version neu zu starten.',
+  Download: 'Herunterladen',
+  Later: 'Später',
+  'Downloading update…': 'Update wird heruntergeladen …',
+  'Install and restart': 'Installieren und neu starten',
+  'Installing update…': 'Update wird installiert …',
+  'The download failed. Try again.': 'Der Download ist fehlgeschlagen. Versuche es erneut.',
+  'The installer could not start.': 'Der Installer konnte nicht gestartet werden.',
+  'Flux {version} is ready to download.': 'Flux {version} steht zum Herunterladen bereit.',
+  'Flux is up to date.': 'Flux ist aktuell.',
+  'Could not check for updates.': 'Updates konnten nicht geprüft werden.',
+  'Check for updates': 'Nach Updates suchen',
+  'Check for updates automatically': 'Automatisch nach Updates suchen',
+  'Looks for a new version at startup and every six hours.':
+    'Sucht beim Start und alle sechs Stunden nach einer neuen Version.',
+  'Current version': 'Aktuelle Version',
+  'Checking…': 'Wird geprüft …',
   'Discord Rich Presence': 'Discord Rich Presence',
   'Show the current track on your Discord profile. It uses the Discord app on this PC.':
     'Zeigt den laufenden Titel im Discord-Profil. Das nutzt die Discord-App auf diesem PC.',

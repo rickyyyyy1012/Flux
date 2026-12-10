@@ -53,6 +53,9 @@ interface PersistedSettings {
   autoplaySimilar: boolean
   gaplessPlayback: boolean
   crossfadeSeconds: CrossfadeSeconds
+  autoUpdateCheck: boolean
+  /** A version the user hid with Later; newer versions still show. */
+  skippedUpdateVersion: string | null
   /** Old name, read once so a saved value survives the rename. */
   gaplessPreload?: boolean
   coverSize: CoverSize
@@ -82,6 +85,8 @@ const DEFAULTS: PersistedSettings = {
   autoplaySimilar: false,
   gaplessPlayback: true,
   crossfadeSeconds: 0,
+  autoUpdateCheck: true,
+  skippedUpdateVersion: null,
   coverSize: 200,
   discordPresence: false,
   accent: null,
@@ -100,6 +105,11 @@ function isTheme(value: unknown): value is ThemeId {
 
 function isCrossfade(value: unknown): value is CrossfadeSeconds {
   return CROSSFADE_OPTIONS.includes(value as CrossfadeSeconds)
+}
+
+/** A plain dotted version, such as "1.1.0". */
+function isVersion(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{1,4}(\.\d{1,4}){0,2}$/.test(value)
 }
 
 /** Saved likes come from storage, so every field is checked. */
@@ -146,6 +156,13 @@ function readStored(): PersistedSettings {
       crossfadeSeconds: isCrossfade(parsed.crossfadeSeconds)
         ? parsed.crossfadeSeconds
         : DEFAULTS.crossfadeSeconds,
+      autoUpdateCheck:
+        typeof parsed.autoUpdateCheck === 'boolean'
+          ? parsed.autoUpdateCheck
+          : DEFAULTS.autoUpdateCheck,
+      skippedUpdateVersion: isVersion(parsed.skippedUpdateVersion)
+        ? parsed.skippedUpdateVersion
+        : null,
       coverSize: parsed.coverSize === 500 ? 500 : 200,
       discordPresence:
         typeof parsed.discordPresence === 'boolean'
@@ -183,6 +200,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const autoplaySimilar = ref(stored.autoplaySimilar)
   const gaplessPlayback = ref(stored.gaplessPlayback)
   const crossfadeSeconds = ref<CrossfadeSeconds>(stored.crossfadeSeconds)
+  const autoUpdateCheck = ref(stored.autoUpdateCheck)
+  const skippedUpdateVersion = ref<string | null>(stored.skippedUpdateVersion)
   const coverSize = ref<CoverSize>(stored.coverSize)
   const discordPresence = ref(stored.discordPresence)
   /** A custom accent in `#rrggbb`; null follows the theme accent. */
@@ -266,6 +285,8 @@ export const useSettingsStore = defineStore('settings', () => {
       autoplaySimilar: autoplaySimilar.value,
       gaplessPlayback: gaplessPlayback.value,
       crossfadeSeconds: crossfadeSeconds.value,
+      autoUpdateCheck: autoUpdateCheck.value,
+      skippedUpdateVersion: skippedUpdateVersion.value,
       coverSize: coverSize.value,
       discordPresence: discordPresence.value,
       accent: accent.value,
@@ -295,6 +316,8 @@ export const useSettingsStore = defineStore('settings', () => {
       autoplaySimilar,
       gaplessPlayback,
       crossfadeSeconds,
+      autoUpdateCheck,
+      skippedUpdateVersion,
       coverSize,
       discordPresence,
       accent,
@@ -316,6 +339,8 @@ export const useSettingsStore = defineStore('settings', () => {
     autoplaySimilar,
     gaplessPlayback,
     crossfadeSeconds,
+    autoUpdateCheck,
+    skippedUpdateVersion,
     coverSize,
     discordPresence,
     accent,

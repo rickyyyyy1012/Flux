@@ -28,6 +28,7 @@ import {
 } from '@/services/ipc'
 import { music } from '@/services/musickit'
 import { SHORTCUTS } from '@/services/shortcuts'
+import { checkForUpdates, updater } from '@/services/updater'
 import pkg from '../../package.json'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
@@ -113,6 +114,12 @@ const storefrontLabel = computed(() => {
 const tokenStatus = computed(() => {
   if (!auth.isSignedIn) return t('Signed out')
   return music.userToken ? t('Session active') : t('Session pending')
+})
+
+const updateFeedback = computed(() => {
+  if (updater.error) return updater.error
+  if (!updater.feedback) return null
+  return t(updater.feedback.key, updater.feedback.params)
 })
 
 const crossfadeIndex = computed(() => {
@@ -603,7 +610,9 @@ async function refreshLibrary(): Promise<void> {
           <FluxMark :size="20" />
         </span>
         <div class="about__brand-copy">
-          <p class="about__name">Flux v1</p>
+          <p class="about__name">
+            Flux v{{ appInfo?.version ?? '—' }}
+          </p>
           <p class="about__sub">{{ t('Apple Music desktop client') }}</p>
         </div>
       </div>
@@ -613,6 +622,42 @@ async function refreshLibrary(): Promise<void> {
           <span class="about__label">{{ component.name }}</span>
           <span class="about__value">{{ component.version }}</span>
         </div>
+      </div>
+
+      <div class="about__update">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Check for updates automatically') }}</p>
+            <p class="row__hint">
+              {{ t('Looks for a new version at startup and every six hours.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.autoUpdateCheck"
+            :label="t('Check for updates automatically')"
+          />
+        </div>
+
+        <div class="about__actions">
+          <div class="about__version">
+            <span class="about__label">{{ t('Current version') }}</span>
+            <span class="about__value">v{{ appInfo?.version ?? '—' }}</span>
+          </div>
+          <button
+            class="about__check"
+            type="button"
+            :disabled="
+              updater.phase === 'checking' ||
+              updater.phase === 'downloading' ||
+              updater.phase === 'installing'
+            "
+            @click="checkForUpdates(true)"
+          >
+            {{ updater.phase === 'checking' ? t('Checking…') : t('Check for updates') }}
+          </button>
+        </div>
+
+        <p v-if="updateFeedback" class="about__feedback">{{ updateFeedback }}</p>
       </div>
     </section>
   </section>
@@ -1174,6 +1219,58 @@ async function refreshLibrary(): Promise<void> {
 }
 
 /* About */
+.about__update {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.about__update .row {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 14px;
+}
+
+.about__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.about__version {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.about__check {
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.about__check:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.about__check:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.about__feedback {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
 .about__brand {
   display: flex;
   align-items: center;

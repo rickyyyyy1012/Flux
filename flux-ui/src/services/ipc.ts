@@ -94,7 +94,7 @@ bridge()?.addEventListener('message', (event: MessageEvent) => {
 })
 
 export function cachedAppVersion(): string {
-  return hostVersion ?? '1.0.0'
+  return hostVersion ?? '1.1.0'
 }
 
 export function cachedDeveloperToken(): string | null {

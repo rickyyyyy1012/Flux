@@ -9,6 +9,7 @@ import LyricsFullScreen from '@/components/LyricsFullScreen.vue'
 import PlayerBar from '@/components/PlayerBar.vue'
 import TitleBar from '@/components/TitleBar.vue'
 import TrayHint from '@/components/TrayHint.vue'
+import UpdateToast from '@/components/UpdateToast.vue'
 import WelcomeGuide from '@/components/WelcomeGuide.vue'
 import { t } from '@/i18n'
 import { startCrossfade } from '@/services/crossfade'
@@ -19,6 +20,7 @@ import { startMediaSession } from '@/services/mediaSession'
 import { startMiniPlayerBridge } from '@/services/miniPlayer'
 import { startGlobalShortcuts } from '@/services/shortcuts'
 import { startTrayCommands } from '@/services/tray'
+import { startUpdater } from '@/services/updater'
 import { useAuthStore } from '@/stores/auth'
 // Instantiating the store applies the saved theme before the first paint.
 import { useSettingsStore } from '@/stores/settings'
@@ -39,6 +41,7 @@ onMounted(() => {
   startMediaSession()
   startMiniPlayerBridge()
   startCrossfade()
+  startUpdater()
   // First start only: the guide saves "finished" so it never opens again.
   if (!settings.guideFinished) ui.openGuide()
 })
@@ -74,6 +77,7 @@ watch(
     <LyricsFullScreen v-if="ui.lyricsFull" />
     <WelcomeGuide v-if="ui.guideOpen" />
     <ErrorToast />
+    <UpdateToast />
     <TrayHint />
 
     <!-- Shortcut feedback for volume, seek, mute and theme changes. -->
