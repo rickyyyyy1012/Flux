@@ -175,6 +175,43 @@ export function findDemoSong(id: string): DemoSong | undefined {
   return undefined
 }
 
+/**
+ * Sample likes, so the Liked Songs page has rows. The demo keeps likes in this
+ * browser only: nothing is sent to Apple.
+ */
+export function seedDemoLikes(): void {
+  try {
+    const raw = window.localStorage.getItem('flux:settings')
+    const stored = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
+    if (Array.isArray(stored.likes)) return
+
+    const picks = [
+      { playlist: 'demo-late-night', index: 0 },
+      { playlist: 'demo-late-night', index: 6 },
+      { playlist: 'demo-kitchen', index: 2 },
+    ]
+    stored.likes = picks.flatMap(({ playlist, index }) => {
+      const source = DEMO_PLAYLISTS.find((item) => item.id === playlist)
+      const seed = source?.tracks[index]
+      if (!source || !seed) return []
+      return [
+        {
+          id: `${source.id}-track-${index + 1}`,
+          appleId: `${source.id}-song-${index + 1}`,
+          title: seed.title,
+          artist: seed.artist,
+          album: seed.album,
+          durationMs: seed.durationMs,
+          hue: (source.name.length * 37 + index * 53) % 360,
+        },
+      ]
+    })
+    window.localStorage.setItem('flux:settings', JSON.stringify(stored))
+  } catch {
+    // Storage can be blocked; the page then starts with no likes.
+  }
+}
+
 export function playlistResources(): DemoResource[] {
   return activePlaylists().map((playlist) => ({
     id: playlist.id,

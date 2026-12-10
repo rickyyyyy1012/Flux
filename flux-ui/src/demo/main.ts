@@ -6,8 +6,11 @@
 
 import { installFakeHost } from './fakeHost'
 import { installFakeMusicKit } from './fakeMusicKit'
+import { seedDemoLikes } from './fixtures'
 
 installFakeHost()
 installFakeMusicKit()
+// Sample likes must be saved before the settings store reads them.
+seedDemoLikes()
 
 void import('./boot')
