@@ -11,6 +11,7 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 
 import AccentPicker from './AccentPicker.vue'
 import FluxMark from './FluxMark.vue'
+import { t } from '@/i18n'
 import { isHost } from '@/services/ipc'
 import { useAuthStore } from '@/stores/auth'
 import { THEMES, useSettingsStore } from '@/stores/settings'
@@ -68,7 +69,7 @@ function back(): void {
 function finish(reason: 'done' | 'skip'): void {
   settings.guideFinished = true
   ui.closeGuide()
-  ui.showToast(reason === 'done' ? 'Welcome guide done' : 'Welcome guide skipped')
+  ui.showToast(reason === 'done' ? t('Welcome guide done') : t('Welcome guide skipped'))
 }
 
 /** Esc skips, and Tab never leaves the guide while it is open. */
@@ -116,15 +117,14 @@ function onKeydown(event: KeyboardEvent): void {
           <FluxMark :size="14" />
         </span>
         <span class="guide__brand">Flux</span>
-        <span class="guide__count">{{ step + 1 }} of {{ TOTAL }}</span>
+        <span class="guide__count">{{ t('{current} of {total}', { current: step + 1, total: TOTAL }) }}</span>
       </header>
 
       <div class="guide__body">
         <section v-if="step === 0" class="step">
-          <h2 id="guide-title" class="step__title">Welcome to Flux</h2>
+          <h2 id="guide-title" class="step__title">{{ t('Welcome to Flux') }}</h2>
           <p class="step__text">
-            Flux plays Apple Music on this computer. Sign in once to load your library and your
-            playlists.
+            {{ t('Flux plays Apple Music on this computer. Sign in once to load your library and your playlists.') }}
           </p>
           <div class="step__signin">
             <button
@@ -135,21 +135,23 @@ function onKeydown(event: KeyboardEvent): void {
               @click="auth.signIn()"
             >
               <AudioLines :size="15" :stroke-width="2" />
-              <span>{{ auth.signingIn ? 'Opening Apple Music…' : 'Sign in to Apple Music' }}</span>
+              <span>{{ auth.signingIn ? t('Opening Apple Music…') : t('Sign in to Apple Music') }}</span>
             </button>
             <p v-else class="step__done">
               <Check :size="14" :stroke-width="2.4" />
-              <span>Signed in as {{ auth.displayLabel }}</span>
+              <span>{{ t('Signed in as {name}', { name: auth.displayLabel }) }}</span>
             </p>
             <p v-if="demo" class="step__note">
-              This is the demo. It does not sign in to Apple Music for real.
+              {{ t('This is the demo. It does not sign in to Apple Music for real.') }}
             </p>
           </div>
         </section>
 
         <section v-else-if="step === 1" class="step">
-          <h2 id="guide-title" class="step__title">Make it yours</h2>
-          <p class="step__text">Pick a palette and an accent colour. You can change them any time.</p>
+          <h2 id="guide-title" class="step__title">{{ t('Make it yours') }}</h2>
+          <p class="step__text">
+            {{ t('Pick a palette and an accent colour. You can change them any time.') }}
+          </p>
           <div class="step__themes">
             <button
               v-for="item in THEMES"
@@ -160,7 +162,7 @@ function onKeydown(event: KeyboardEvent): void {
               :style="{ background: item.base, borderColor: item.accent }"
               :aria-pressed="settings.theme === item.id"
               :title="item.name"
-              :aria-label="`${item.name} theme`"
+              :aria-label="t('{name} theme', { name: item.name })"
               @click="settings.setTheme(item.id)"
             >
               <span class="swatch__dot" :style="{ background: item.accent }" />
@@ -170,29 +172,31 @@ function onKeydown(event: KeyboardEvent): void {
         </section>
 
         <section v-else-if="step === 2" class="step">
-          <h2 id="guide-title" class="step__title">Keys that save time</h2>
-          <p class="step__text">These work on every page. On a Mac, use Cmd in place of Ctrl.</p>
+          <h2 id="guide-title" class="step__title">{{ t('Keys that save time') }}</h2>
+          <p class="step__text">
+            {{ t('These work on every page. On a Mac, use Cmd in place of Ctrl.') }}
+          </p>
           <ul class="keys">
             <li v-for="tip in KEY_TIPS" :key="tip.label" class="keys__row">
               <span class="keys__combo">
                 <kbd v-for="key in tip.keys" :key="key">{{ key }}</kbd>
               </span>
-              <span class="keys__label">{{ tip.label }}</span>
+              <span class="keys__label">{{ t(tip.label) }}</span>
             </li>
           </ul>
         </section>
 
         <section v-else class="step">
-          <h2 id="guide-title" class="step__title">Find your things</h2>
-          <p class="step__text">Four places you will use often.</p>
+          <h2 id="guide-title" class="step__title">{{ t('Find your things') }}</h2>
+          <p class="step__text">{{ t('Four places you will use often.') }}</p>
           <ul class="places">
             <li v-for="place in PLACES" :key="place.title" class="places__row">
               <span class="places__icon">
                 <component :is="place.icon" :size="15" :stroke-width="1.9" />
               </span>
               <span class="places__copy">
-                <span class="places__title">{{ place.title }}</span>
-                <span class="places__note">{{ place.note }}</span>
+                <span class="places__title">{{ t(place.title) }}</span>
+                <span class="places__note">{{ t(place.note) }}</span>
               </span>
             </li>
           </ul>
@@ -200,7 +204,7 @@ function onKeydown(event: KeyboardEvent): void {
       </div>
 
       <footer class="guide__foot">
-        <button class="guide__skip" type="button" @click="finish('skip')">Skip</button>
+        <button class="guide__skip" type="button" @click="finish('skip')">{{ t('Skip') }}</button>
         <span class="guide__dots" aria-hidden="true">
           <span
             v-for="dot in TOTAL"
@@ -209,9 +213,11 @@ function onKeydown(event: KeyboardEvent): void {
             :class="{ 'guide__dot--on': dot - 1 === step }"
           />
         </span>
-        <button v-if="step > 0" class="guide__btn" type="button" @click="back">Back</button>
+        <button v-if="step > 0" class="guide__btn" type="button" @click="back">
+          {{ t('Back') }}
+        </button>
         <button ref="primary" class="guide__btn guide__btn--primary" type="button" @click="next">
-          {{ step === TOTAL - 1 ? 'Done' : 'Next' }}
+          {{ step === TOTAL - 1 ? t('Done') : t('Next') }}
         </button>
       </footer>
     </div>
