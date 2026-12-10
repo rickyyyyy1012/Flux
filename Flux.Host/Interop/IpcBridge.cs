@@ -20,6 +20,7 @@ public sealed class IpcBridge : IDisposable
     private readonly MainWindow _window;
     private readonly DiscordPresenceService _discord = new();
     private readonly UpdateService _updates = new();
+    private readonly ListenBrainzService _listenBrainz;
 
     /// <summary>Set by the window after WebView2 starts; null when SMTC is unavailable.</summary>
     public SmtcService? MediaSession { get; set; }
@@ -34,6 +35,7 @@ public sealed class IpcBridge : IDisposable
         _sessions = sessions;
         _tokens = tokens;
         _window = window;
+        _listenBrainz = new ListenBrainzService(this);
         _core.WebMessageReceived += OnWebMessageReceived;
     }
 
@@ -181,6 +183,10 @@ public sealed class IpcBridge : IDisposable
 
             case "update:install":
                 HandleUpdateInstall();
+                break;
+
+            case "listenbrainz:request":
+                _ = _listenBrainz.RequestAsync(ReadString(message.Payload, "id", 80), message.Payload);
                 break;
         }
     }

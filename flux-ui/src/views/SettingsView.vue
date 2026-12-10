@@ -26,6 +26,7 @@ import {
   type WindowSettingKey,
   type WindowSettings,
 } from '@/services/ipc'
+import { scrobbler, testConnection } from '@/services/listenbrainz'
 import { music } from '@/services/musickit'
 import { SHORTCUTS } from '@/services/shortcuts'
 import { checkForUpdates, updater } from '@/services/updater'
@@ -36,6 +37,7 @@ import { useListeningStore } from '@/stores/listening'
 import { useUiStore } from '@/stores/ui'
 import {
   CROSSFADE_OPTIONS,
+  LISTENBRAINZ_DEFAULT_SERVER,
   THEMES,
   useSettingsStore,
   type CoverSize,
@@ -121,6 +123,53 @@ const updateFeedback = computed(() => {
   if (!updater.feedback) return null
   return t(updater.feedback.key, updater.feedback.params)
 })
+
+const tokenEditing = ref(false)
+const tokenDraft = ref('')
+
+const maskedToken = computed(() => {
+  const token = settings.listenbrainzToken
+  return token ? `••••••••••••${token.slice(-4)}` : ''
+})
+
+const listenbrainzHint = computed(() => {
+  if (!settings.listenbrainzToken) return t('No token yet.')
+  if (scrobbler.phase === 'checking') return t('Checking the token…')
+  if (scrobbler.phase === 'error' && scrobbler.message) return scrobbler.message
+  if (settings.listenbrainzUsername) {
+    return t('Connected as {name}', { name: settings.listenbrainzUsername })
+  }
+  return t('Token saved. Test the connection.')
+})
+
+function editToken(): void {
+  tokenDraft.value = settings.listenbrainzToken ?? ''
+  tokenEditing.value = true
+}
+
+function cancelToken(): void {
+  tokenEditing.value = false
+  tokenDraft.value = ''
+}
+
+function saveToken(): void {
+  const token = tokenDraft.value.trim()
+  if (!token) return
+  settings.listenbrainzToken = token
+  settings.listenbrainzUsername = null
+  scrobbler.username = null
+  scrobbler.message = null
+  tokenEditing.value = false
+  tokenDraft.value = ''
+  void testConnection()
+}
+
+function normalizeServerField(): void {
+  const text = settings.listenbrainzServer.trim().replace(/\/+$/, '')
+  settings.listenbrainzServer = /^https?:\/\//i.test(text)
+    ? text
+    : LISTENBRAINZ_DEFAULT_SERVER
+}
 
 const crossfadeIndex = computed(() => {
   const at = CROSSFADE_OPTIONS.indexOf(settings.crossfadeSeconds)
@@ -320,6 +369,116 @@ async function refreshLibrary(): Promise<void> {
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>{{ t('Scrobbling') }}</h2>
+        <p>{{ t('Send the tracks you play to ListenBrainz.') }}</p>
+      </div>
+
+      <p class="lb__title">{{ t('ListenBrainz') }}</p>
+
+      <div class="rows">
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('User token') }}</p>
+            <p class="row__hint">
+              {{ t('Copy it from your ListenBrainz profile settings. It stays on this device.') }}
+            </p>
+          </div>
+          <div class="lb__secret">
+            <template v-if="settings.listenbrainzToken && !tokenEditing">
+              <code class="lb__masked">{{ maskedToken }}</code>
+              <button class="lb__button" type="button" @click="editToken">
+                {{ t('Replace') }}
+              </button>
+            </template>
+            <template v-else>
+              <input
+                v-model="tokenDraft"
+                class="lb__input"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                :placeholder="t('Paste your token')"
+                :aria-label="t('User token')"
+                @keydown.enter="saveToken"
+              />
+              <button
+                class="lb__button lb__button--accent"
+                type="button"
+                :disabled="!tokenDraft.trim()"
+                @click="saveToken"
+              >
+                {{ t('Save') }}
+              </button>
+              <button
+                v-if="settings.listenbrainzToken"
+                class="lb__button"
+                type="button"
+                @click="cancelToken"
+              >
+                {{ t('Cancel') }}
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Server') }}</p>
+            <p class="row__hint">
+              {{ t('The public ListenBrainz API. Change it only for your own server.') }}
+            </p>
+          </div>
+          <input
+            v-model="settings.listenbrainzServer"
+            class="lb__input lb__input--server"
+            type="url"
+            spellcheck="false"
+            :aria-label="t('Server')"
+            @blur="normalizeServerField"
+          />
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Connection') }}</p>
+            <p class="row__hint">{{ listenbrainzHint }}</p>
+          </div>
+          <button
+            class="lb__button"
+            type="button"
+            :disabled="!settings.listenbrainzToken || scrobbler.phase === 'checking'"
+            @click="testConnection"
+          >
+            {{ scrobbler.phase === 'checking' ? t('Checking…') : t('Test connection') }}
+          </button>
+        </div>
+
+        <div class="row">
+          <div class="row__copy">
+            <p class="row__title">{{ t('Scrobble to ListenBrainz') }}</p>
+            <p class="row__hint">
+              {{ t('Send a now playing event and one listen for each track you play.') }}
+            </p>
+          </div>
+          <SpringToggle
+            v-model="settings.listenbrainzScrobbling"
+            :disabled="!settings.listenbrainzToken"
+            :label="t('Scrobble to ListenBrainz')"
+          />
+        </div>
+      </div>
+
+      <p v-if="settings.listenbrainzQueue.length" class="lb__queue">
+        {{
+          t('{count} listens are waiting to be sent.', {
+            count: settings.listenbrainzQueue.length,
+          })
+        }}
+      </p>
     </section>
 
     <section class="panel">
@@ -909,6 +1068,93 @@ async function refreshLibrary(): Promise<void> {
   margin-top: 2px;
   font-size: 11.5px;
   color: var(--text-dim);
+}
+
+/* ListenBrainz */
+.lb__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.lb__secret {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lb__masked {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
+}
+
+.lb__input {
+  width: 230px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-hairline);
+}
+
+.lb__input--server {
+  width: 280px;
+}
+
+.lb__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lb__button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+
+.lb__button:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.lb__button--accent {
+  color: #fff;
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.lb__button--accent:hover:not(:disabled) {
+  color: #fff;
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.lb__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lb__queue {
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
 /* Crossfade slider: Off, 2, 4, 6, 8, 12 seconds */

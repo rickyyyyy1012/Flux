@@ -16,6 +16,7 @@ import { startCrossfade } from '@/services/crossfade'
 import { startDiscordPresence } from '@/services/discordPresence'
 import { isHost } from '@/services/ipc'
 import { startListeningTracker } from '@/services/listeningTracker'
+import { startScrobbler } from '@/services/listenbrainz'
 import { startMediaSession } from '@/services/mediaSession'
 import { startMiniPlayerBridge } from '@/services/miniPlayer'
 import { startGlobalShortcuts } from '@/services/shortcuts'
@@ -36,6 +37,7 @@ onMounted(() => {
   void auth.bootstrap()
   startDiscordPresence()
   startListeningTracker()
+  startScrobbler()
   startGlobalShortcuts()
   startTrayCommands()
   startMediaSession()

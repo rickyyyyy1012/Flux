@@ -44,6 +44,18 @@ export type CoverSize = 200 | 500
 export const CROSSFADE_OPTIONS = [0, 2, 4, 6, 8, 12] as const
 export type CrossfadeSeconds = (typeof CROSSFADE_OPTIONS)[number]
 
+/** One listen waiting for ListenBrainz, kept across restarts. */
+export interface ListenBrainzListen {
+  id: string
+  artist: string
+  title: string
+  album: string
+  durationMs: number
+  listenedAt: number
+}
+
+export const LISTENBRAINZ_DEFAULT_SERVER = 'https://api.listenbrainz.org'
+
 const STORAGE_KEY = 'flux:settings'
 
 interface PersistedSettings {
@@ -76,6 +88,13 @@ interface PersistedSettings {
   showMediaControls: boolean
   /** Keep the thin player above other windows. On by default. */
   miniAlwaysOnTop: boolean
+  /** ListenBrainz user token; never written to the log or the repository. */
+  listenbrainzToken: string | null
+  listenbrainzServer: string
+  listenbrainzUsername: string | null
+  listenbrainzScrobbling: boolean
+  /** Failed or offline listens, sent again when the service answers. */
+  listenbrainzQueue: ListenBrainzListen[]
 }
 
 const DEFAULTS: PersistedSettings = {
@@ -97,6 +116,12 @@ const DEFAULTS: PersistedSettings = {
   trayHintShown: false,
   showMediaControls: true,
   miniAlwaysOnTop: true,
+  listenbrainzToken: null,
+  listenbrainzServer: LISTENBRAINZ_DEFAULT_SERVER,
+  listenbrainzUsername: null,
+  // Switched on automatically after a token passes the connection test.
+  listenbrainzScrobbling: false,
+  listenbrainzQueue: [],
 }
 
 function isTheme(value: unknown): value is ThemeId {
@@ -110,6 +135,48 @@ function isCrossfade(value: unknown): value is CrossfadeSeconds {
 /** A plain dotted version, such as "1.1.0". */
 function isVersion(value: unknown): value is string {
   return typeof value === 'string' && /^\d{1,4}(\.\d{1,4}){0,2}$/.test(value)
+}
+
+/** A stored token; empty text is the same as no token. */
+function readSecret(value: unknown, max: number): string | null {
+  if (typeof value !== 'string' || value.trim().length === 0) return null
+  return value.slice(0, max)
+}
+
+/** Only an http(s) address is a server; anything else falls back to the default. */
+function normalizeServer(value: unknown): string {
+  if (typeof value !== 'string') return LISTENBRAINZ_DEFAULT_SERVER
+  const text = value.trim().replace(/\/+$/, '')
+  if (!/^https?:\/\/[^\s]+$/i.test(text)) return LISTENBRAINZ_DEFAULT_SERVER
+  return text.slice(0, 300)
+}
+
+/** Saved listens come from storage, so every field is checked. */
+function readListens(value: unknown): ListenBrainzListen[] {
+  if (!Array.isArray(value)) return []
+
+  const result: ListenBrainzListen[] = []
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    if (typeof row.artist !== 'string' || typeof row.title !== 'string') continue
+    if (row.artist.length === 0 || row.title.length === 0) continue
+    if (typeof row.listenedAt !== 'number' || !Number.isFinite(row.listenedAt)) continue
+
+    result.push({
+      id: typeof row.id === 'string' && row.id ? row.id.slice(0, 80) : `saved-${result.length}`,
+      artist: row.artist.slice(0, 300),
+      title: row.title.slice(0, 300),
+      album: typeof row.album === 'string' ? row.album.slice(0, 300) : '',
+      durationMs:
+        typeof row.durationMs === 'number' && Number.isFinite(row.durationMs)
+          ? Math.max(0, Math.min(86_400_000, Math.round(row.durationMs)))
+          : 0,
+      listenedAt: Math.round(row.listenedAt),
+    })
+  }
+
+  return result.slice(-500)
 }
 
 /** Saved likes come from storage, so every field is checked. */
@@ -185,6 +252,14 @@ function readStored(): PersistedSettings {
         typeof parsed.miniAlwaysOnTop === 'boolean'
           ? parsed.miniAlwaysOnTop
           : DEFAULTS.miniAlwaysOnTop,
+      listenbrainzToken: readSecret(parsed.listenbrainzToken, 500),
+      listenbrainzServer: normalizeServer(parsed.listenbrainzServer),
+      listenbrainzUsername: readSecret(parsed.listenbrainzUsername, 120),
+      listenbrainzScrobbling:
+        typeof parsed.listenbrainzScrobbling === 'boolean'
+          ? parsed.listenbrainzScrobbling
+          : DEFAULTS.listenbrainzScrobbling,
+      listenbrainzQueue: readListens(parsed.listenbrainzQueue),
     }
   } catch {
     return { ...DEFAULTS }
@@ -220,6 +295,12 @@ export const useSettingsStore = defineStore('settings', () => {
   const showMediaControls = ref(stored.showMediaControls)
   /** Keep the thin player above other windows. On by default. */
   const miniAlwaysOnTop = ref(stored.miniAlwaysOnTop)
+  const listenbrainzToken = ref<string | null>(stored.listenbrainzToken)
+  const listenbrainzServer = ref(stored.listenbrainzServer)
+  const listenbrainzUsername = ref<string | null>(stored.listenbrainzUsername)
+  /** Send the played tracks to ListenBrainz. On until the user turns it off. */
+  const listenbrainzScrobbling = ref(stored.listenbrainzScrobbling)
+  const listenbrainzQueue = ref<ListenBrainzListen[]>(stored.listenbrainzQueue)
 
   function isLiked(track: Track): boolean {
     return likes.value.some(
@@ -297,6 +378,11 @@ export const useSettingsStore = defineStore('settings', () => {
       trayHintShown: trayHintShown.value,
       showMediaControls: showMediaControls.value,
       miniAlwaysOnTop: miniAlwaysOnTop.value,
+      listenbrainzToken: listenbrainzToken.value,
+      listenbrainzServer: listenbrainzServer.value,
+      listenbrainzUsername: listenbrainzUsername.value,
+      listenbrainzScrobbling: listenbrainzScrobbling.value,
+      listenbrainzQueue: listenbrainzQueue.value,
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
@@ -328,9 +414,15 @@ export const useSettingsStore = defineStore('settings', () => {
       trayHintShown,
       showMediaControls,
       miniAlwaysOnTop,
+      listenbrainzToken,
+      listenbrainzServer,
+      listenbrainzUsername,
+      listenbrainzScrobbling,
     ],
     persist,
   )
+  // Queued listens are edited in place, so this watch looks inside the array.
+  watch(listenbrainzQueue, persist, { deep: true })
 
   return {
     theme,
@@ -352,6 +444,11 @@ export const useSettingsStore = defineStore('settings', () => {
     trayHintShown,
     showMediaControls,
     miniAlwaysOnTop,
+    listenbrainzToken,
+    listenbrainzServer,
+    listenbrainzUsername,
+    listenbrainzScrobbling,
+    listenbrainzQueue,
     setTheme,
     setAccent,
     resetAccent,

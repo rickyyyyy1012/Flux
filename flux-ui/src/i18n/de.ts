@@ -239,6 +239,32 @@ export const de: Record<string, string> = {
     'Sucht beim Start und alle sechs Stunden nach einer neuen Version.',
   'Current version': 'Aktuelle Version',
   'Checking…': 'Wird geprüft …',
+  Scrobbling: 'Scrobbling',
+  'Send the tracks you play to ListenBrainz.':
+    'Sende die Titel, die du hörst, an ListenBrainz.',
+  'User token': 'Benutzer-Token',
+  'Copy it from your ListenBrainz profile settings. It stays on this device.':
+    'Kopiere ihn aus den Einstellungen deines ListenBrainz-Profils. Er bleibt auf diesem Gerät.',
+  Replace: 'Ersetzen',
+  'Paste your token': 'Token einfügen',
+  Server: 'Server',
+  'The public ListenBrainz API. Change it only for your own server.':
+    'Die öffentliche ListenBrainz-API. Ändere sie nur für einen eigenen Server.',
+  Connection: 'Verbindung',
+  'Test connection': 'Verbindung testen',
+  'Scrobble to ListenBrainz': 'An ListenBrainz scrobbeln',
+  'Send a now playing event and one listen for each track you play.':
+    'Sendet ein Jetzt-läuft-Ereignis und einen Hörbeitrag für jeden gespielten Titel.',
+  '{count} listens are waiting to be sent.': '{count} Hörbeiträge warten auf das Senden.',
+  'Connected as {name}': 'Verbunden als {name}',
+  'No token yet.': 'Noch kein Token.',
+  'Token saved. Test the connection.': 'Token gespeichert. Teste die Verbindung.',
+  'Checking the token…': 'Token wird geprüft …',
+  'Add your ListenBrainz token first.': 'Füge zuerst deinen ListenBrainz-Token hinzu.',
+  'The token was not accepted. Copy it again from your ListenBrainz settings.':
+    'Der Token wurde nicht akzeptiert. Kopiere ihn erneut aus deinen ListenBrainz-Einstellungen.',
+  'Could not reach ListenBrainz. Check the server address and your connection.':
+    'ListenBrainz ist nicht erreichbar. Prüfe die Serveradresse und deine Verbindung.',
   'Discord Rich Presence': 'Discord Rich Presence',
   'Show the current track on your Discord profile. It uses the Discord app on this PC.':
     'Zeigt den laufenden Titel im Discord-Profil. Das nutzt die Discord-App auf diesem PC.',
