@@ -1,4 +1,5 @@
 import type { Track } from '@/types'
+import { t } from '@/i18n'
 
 /**
  * Listening history, kept on this computer only.
@@ -227,7 +228,8 @@ export function summarise(
     for (const entry of Object.values(day.tracks)) {
       bump(songs, `${entry.title}\u0000${entry.artist}`, entry.title, entry.artist, entry)
       bump(artists, entry.artist, entry.artist, '', entry)
-      bump(albums, entry.album || 'Unknown album', entry.album || 'Unknown album', entry.artist, entry)
+      const albumName = entry.album || t('Unknown album')
+      bump(albums, albumName, albumName, entry.artist, entry)
     }
   }
 
@@ -251,14 +253,14 @@ export function summarise(
   }
 }
 
-/** "2 hr 14 min" style text for totals and rows. */
+/** "2 hr 14 min" style text for totals and rows, in the chosen language. */
 export function formatListenTime(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return '0 min'
+  if (!Number.isFinite(ms) || ms <= 0) return t('0 min')
   const minutes = Math.round(ms / 60_000)
-  if (minutes < 1) return 'less than 1 min'
+  if (minutes < 1) return t('less than 1 min')
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  if (hours === 0) return `${rest} min`
-  if (rest === 0) return `${hours} hr`
-  return `${hours} hr ${rest} min`
+  if (hours === 0) return t('{minutes} min', { minutes: rest })
+  if (rest === 0) return t('{hours} hr', { hours })
+  return t('{hours} hr {minutes} min', { hours, minutes: rest })
 }

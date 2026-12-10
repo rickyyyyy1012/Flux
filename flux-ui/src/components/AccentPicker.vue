@@ -2,6 +2,7 @@
 import { Check } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
 
+import { t } from '@/i18n'
 import { useSettingsStore } from '@/stores/settings'
 import { ACCENT_PRESETS, accentInk, normalizeAccent } from '@/utils/accent'
 
@@ -39,7 +40,7 @@ function commit(): void {
   }
   const hex = normalizeAccent(raw)
   if (!hex) {
-    error.value = 'Use 3 or 6 hex digits, like #38BDF8.'
+    error.value = t('Use 3 or 6 hex digits, like #38BDF8.')
     return
   }
   apply(hex)
@@ -48,7 +49,7 @@ function commit(): void {
 
 <template>
   <div class="accent" :class="{ 'accent--compact': compact }">
-    <div class="accent__presets" role="group" aria-label="Accent presets">
+    <div class="accent__presets" role="group" :aria-label="t('Accent presets')">
       <button
         v-for="preset in ACCENT_PRESETS"
         :key="preset.hex"
@@ -56,7 +57,7 @@ function commit(): void {
         :class="{ 'accent__swatch--active': settings.accent === preset.hex }"
         type="button"
         :style="{ background: preset.hex }"
-        :aria-label="`Accent ${preset.name}`"
+        :aria-label="t('Accent {name}', { name: preset.name })"
         :aria-pressed="settings.accent === preset.hex"
         :title="preset.name"
         @click="apply(preset.hex)"
@@ -78,7 +79,7 @@ function commit(): void {
         maxlength="7"
         spellcheck="false"
         autocomplete="off"
-        aria-label="Custom accent hex"
+        :aria-label="t('Custom accent hex')"
         placeholder="#RRGGBB"
         @input="draft = ($event.target as HTMLInputElement).value"
         @change="commit"
@@ -89,16 +90,18 @@ function commit(): void {
         class="accent__picker"
         type="color"
         :value="settings.accent ?? settings.activeTheme.accent"
-        aria-label="Pick a custom accent colour"
+        :aria-label="t('Pick a custom accent colour')"
         @input="apply(($event.target as HTMLInputElement).value)"
       />
       <button class="accent__reset" type="button" :disabled="!settings.accent" @click="clear">
-        Reset to theme default
+        {{ t('Reset to theme default') }}
       </button>
     </div>
 
     <p v-if="error" class="accent__error" role="alert">{{ error }}</p>
-    <p v-else-if="settings.accent" class="accent__status">Custom accent {{ settings.accent }}</p>
+    <p v-else-if="settings.accent" class="accent__status">
+      {{ t('Custom accent {hex}', { hex: settings.accent }) }}
+    </p>
   </div>
 </template>
 
