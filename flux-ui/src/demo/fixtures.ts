@@ -1,0 +1,176 @@
+/**
+ * Sample data for the public demo. Every name here is invented: no real
+ * playlist, account or song from the user's library appears.
+ */
+
+import type { Track } from '@/types'
+
+export const DEMO_STOREFRONT = 'gb'
+export const DEMO_SESSION_TOKEN = 'demo-session-token'
+export const DEMO_DEVELOPER_TOKEN = 'demo.developer.token'
+
+/** The Apple resource shape the REST mappers read. */
+export interface DemoResource {
+  id: string
+  type: string
+  attributes: Record<string, unknown>
+}
+
+export interface DemoTrackSeed {
+  title: string
+  artist: string
+  album: string
+  durationMs: number
+}
+
+export interface DemoPlaylistSeed {
+  id: string
+  name: string
+  description: string
+  tracks: DemoTrackSeed[]
+}
+
+const MINUTE = 60_000
+
+export const DEMO_PLAYLISTS: DemoPlaylistSeed[] = [
+  {
+    id: 'demo-late-night',
+    name: 'Late Night Drive',
+    description: 'Sample playlist for the Flux demo.',
+    tracks: [
+      { title: 'Coastline Static', artist: 'Ivy Parade', album: 'After Hours', durationMs: 3 * MINUTE + 42_000 },
+      {
+        title: 'Long Way Round (Extended Mix)',
+        artist: 'Ivy Parade',
+        album: 'After Hours',
+        // 1:05:03, so the h:mm:ss fix is easy to see.
+        durationMs: 3_903_000,
+      },
+      { title: 'Green Light Fever', artist: 'Neon Ferry', album: 'Motor Pool', durationMs: 4 * MINUTE + 8_000 },
+      { title: 'Tunnel Vision', artist: 'Neon Ferry', album: 'Motor Pool', durationMs: 3 * MINUTE + 15_000 },
+      { title: 'Half Past Eleven', artist: 'Paper Lamps', album: 'Slow Signals', durationMs: 2 * MINUTE + 51_000 },
+    ],
+  },
+  {
+    id: 'demo-focus',
+    name: 'Focus Window',
+    description: 'Quiet tracks for a work session. Sample data only.',
+    tracks: [
+      { title: 'Soft Margins', artist: 'Busy Signal Club', album: 'Desk Light', durationMs: 3 * MINUTE + 3_000 },
+      { title: 'Page Forty Two', artist: 'Busy Signal Club', album: 'Desk Light', durationMs: 4 * MINUTE + 27_000 },
+      { title: 'Rain on Glass', artist: 'Quiet Index', album: 'Reading Room', durationMs: 5 * MINUTE + 40_000 },
+      { title: 'Small Hours', artist: 'Quiet Index', album: 'Reading Room', durationMs: 3 * MINUTE + 33_000 },
+    ],
+  },
+  {
+    id: 'demo-kitchen',
+    name: 'Sunday Kitchen',
+    description: 'Warm tracks for cooking. Sample data only.',
+    tracks: [
+      { title: 'Butter and Radio', artist: 'The Toast Set', album: 'Morning Plate', durationMs: 2 * MINUTE + 44_000 },
+      { title: 'Warm Plate', artist: 'The Toast Set', album: 'Morning Plate', durationMs: 3 * MINUTE + 58_000 },
+      { title: 'Second Cup', artist: 'Harbour Lights', album: 'Late Brunch', durationMs: 4 * MINUTE + 12_000 },
+    ],
+  },
+]
+
+export interface DemoSong {
+  id: string
+  title: string
+  artist: string
+  album: string
+  durationMs: number
+}
+
+const SONG_INDEX = new Map<string, DemoSong>()
+
+for (const playlist of DEMO_PLAYLISTS) {
+  playlist.tracks.forEach((track, index) => {
+    const id = `${playlist.id}-song-${index + 1}`
+    SONG_INDEX.set(id, { ...track, id })
+  })
+}
+
+export function findDemoSong(id: string): DemoSong | undefined {
+  return SONG_INDEX.get(id)
+}
+
+export function playlistResources(): DemoResource[] {
+  return DEMO_PLAYLISTS.map((playlist) => ({
+    id: playlist.id,
+    type: 'library-playlists',
+    attributes: {
+      name: playlist.name,
+      description: playlist.description,
+      trackCount: playlist.tracks.length,
+      playParams: { id: playlist.id, type: 'playlist' },
+    },
+  }))
+}
+
+export function trackResourcesFor(playlistId: string): DemoResource[] {
+  const playlist = DEMO_PLAYLISTS.find((item) => item.id === playlistId)
+  if (!playlist) return []
+
+  return playlist.tracks.map((track, index) => ({
+    id: `${playlist.id}-track-${index + 1}`,
+    type: 'library-songs',
+    attributes: {
+      name: track.title,
+      artistName: track.artist,
+      albumName: track.album,
+      durationInMillis: track.durationMs,
+      playParams: { id: `${playlist.id}-song-${index + 1}`, type: 'song' },
+    },
+  }))
+}
+
+/**
+ * Track models for the demo panel, so a button can start playback. This file
+ * must not import app modules: services/ipc.ts reads `isHost` when it loads,
+ * and the fake host has to be in place before that happens.
+ */
+export function demoTrackModels(playlistId: string): Track[] {
+  const playlist = DEMO_PLAYLISTS.find((item) => item.id === playlistId)
+  if (!playlist) return []
+
+  return trackResourcesFor(playlistId).map((resource, index) => {
+    const seed = playlist.tracks[index]
+    return {
+      id: resource.id,
+      appleId: `${playlist.id}-song-${index + 1}`,
+      title: seed?.title ?? 'Unknown track',
+      artist: seed?.artist ?? 'Unknown artist',
+      album: seed?.album ?? '',
+      durationMs: seed?.durationMs ?? 0,
+      hue: (playlist.name.length * 37 + index * 53) % 360,
+    }
+  })
+}
+
+export function searchResultData(): { results: Record<string, { data: DemoResource[] }> } {
+  const songs = DEMO_PLAYLISTS[0]?.tracks.slice(0, 2) ?? []
+  return {
+    results: {
+      songs: {
+        data: songs.map((track, index) => ({
+          id: `demo-search-song-${index + 1}`,
+          type: 'songs',
+          attributes: {
+            name: track.title,
+            artistName: track.artist,
+            albumName: track.album,
+            durationInMillis: track.durationMs,
+            playParams: { id: `demo-search-song-${index + 1}`, type: 'song' },
+          },
+        })),
+      },
+      playlists: {
+        data: playlistResources().slice(0, 1).map((playlist) => ({
+          ...playlist,
+          type: 'playlists',
+        })),
+      },
+    },
+  }
+}
