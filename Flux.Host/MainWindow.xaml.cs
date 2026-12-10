@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
 using Flux.Host.Interop;
@@ -17,11 +18,22 @@ public partial class MainWindow : Window
     private const int WmGetMinMaxInfo = 0x0024;
     private const int MonitorDefaultToNearest = 0x00000002;
     private const int HtCaption = 0x0002;
+    private const int WmHotKey = 0x0312;
+    private const int MiniHotKeyId = 0x4D4D;
+    private const uint ModControl = 0x0002;
+    private const uint ModShift = 0x0004;
+    private const uint ModNoRepeat = 0x4000;
+    private const uint VkM = 0x4D;
 
     private readonly SessionStore _sessionStore = new();
     private readonly DeveloperTokenProvider _tokenProvider = new();
     private IpcBridge? _bridge;
     private SmtcService? _mediaSession;
+    private CoreWebView2Environment? _environment;
+    private MiniPlayerWindow? _mini;
+    private bool _miniPendingOpen;
+    private bool _miniAlwaysOnTop = MiniPlayerPlacement.Load()?.OnTop ?? true;
+    private bool _hotKeyRegistered;
     private bool _quitting;
 
     /// <summary>Set before Show() when the app starts in the tray.</summary>
@@ -58,14 +70,39 @@ public partial class MainWindow : Window
         base.OnSourceInitialized(e);
         var handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(handle)?.AddHook(WindowProc);
+
+        // A global hotkey, so Ctrl+Shift+M still toggles the mini player when
+        // the main window is hidden in the tray or another app has focus.
+        try
+        {
+            _hotKeyRegistered = RegisterHotKey(
+                handle,
+                MiniHotKeyId,
+                ModControl | ModShift | ModNoRepeat,
+                VkM);
+            if (!_hotKeyRegistered)
+            {
+                HostLog.Warning("Ctrl+Shift+M is already in use; the mini player shortcut is off.");
+            }
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Mini player shortcut could not be registered: {exception.Message}");
+        }
     }
 
-    private static IntPtr WindowProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private IntPtr WindowProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (message == WmGetMinMaxInfo)
         {
             ApplyWorkArea(hwnd, lParam);
         }
+        else if (message == WmHotKey && wParam.ToInt32() == MiniHotKeyId)
+        {
+            handled = true;
+            ToggleMiniPlayer();
+        }
+
         return IntPtr.Zero;
     }
 
@@ -167,6 +204,30 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        // The app is going away, so the mini player must not bring the window back.
+        _quitting = true;
+
+        if (_hotKeyRegistered)
+        {
+            try
+            {
+                UnregisterHotKey(new WindowInteropHelper(this).Handle, MiniHotKeyId);
+            }
+            catch (Exception exception)
+            {
+                HostLog.Warning($"Mini player shortcut could not be removed: {exception.Message}");
+            }
+        }
+
+        try
+        {
+            _mini?.Close();
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Mini player close failed: {exception.Message}");
+        }
+
         try
         {
             WebView.Dispose();
@@ -210,6 +271,15 @@ public partial class MainWindow : Window
 
         try
         {
+            _mini?.Close();
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Mini player close failed during quit: {exception.Message}");
+        }
+
+        try
+        {
             Close();
         }
         catch (Exception exception)
@@ -225,6 +295,131 @@ public partial class MainWindow : Window
     {
         HostLog.Info($"Tray command: {type}");
         _bridge?.SendCommand(type);
+    }
+
+    /// <summary>True while the thin player window is open.</summary>
+    public bool IsMiniPlayerOpen => _mini is not null;
+
+    /// <summary>Tray row and Ctrl+Shift+M: show the mini player, or close it.</summary>
+    public void ToggleMiniPlayer()
+    {
+        if (_mini is not null)
+        {
+            _mini.Close();
+            return;
+        }
+
+        OpenMiniPlayer();
+    }
+
+    /// <summary>
+    /// Opens the thin player a little above the other windows. The main window
+    /// hides without the tray hint, so closing the mini player can bring it back.
+    /// </summary>
+    public void OpenMiniPlayer()
+    {
+        if (_mini is not null) return;
+
+        if (_environment is null)
+        {
+            _miniPendingOpen = true;
+            HostLog.Info("Mini player will open when the UI is ready.");
+            return;
+        }
+
+        try
+        {
+            var mini = new MiniPlayerWindow(this, _environment, _miniAlwaysOnTop);
+            _mini = mini;
+            mini.Show();
+            HostLog.Info("Mini player opened.");
+
+            if (IsVisible)
+            {
+                ShowInTaskbar = false;
+                Hide();
+                HostLog.Info("Main window hidden for the mini player.");
+            }
+        }
+        catch (Exception exception)
+        {
+            _mini = null;
+            HostLog.Warning($"Mini player could not open: {exception.Message}");
+        }
+    }
+
+    /// <summary>Closing the mini player always returns to the main window.</summary>
+    public void OnMiniPlayerClosed()
+    {
+        _mini = null;
+        HostLog.Info("Mini player closed.");
+        if (_quitting) return;
+        ShowFromTray();
+    }
+
+    /// <summary>A click on the mini title or art shows the main window again.</summary>
+    public void OpenMainFromMiniPlayer()
+    {
+        ShowFromTray();
+        _bridge?.SendCommand("player:showMain");
+    }
+
+    /// <summary>Latest player state from the main UI, kept for the mini player.</summary>
+    public void PublishMiniState(JsonElement? payload)
+    {
+        try
+        {
+            _mini?.SetState(payload is { ValueKind: JsonValueKind.Object } body ? body.GetRawText() : null);
+        }
+        catch (Exception exception)
+        {
+            HostLog.Warning($"Mini player state failed: {exception.Message}");
+        }
+    }
+
+    /// <summary>Settings › Window and startup: the mini player stays on top.</summary>
+    public void SetMiniAlwaysOnTop(bool enabled)
+    {
+        _miniAlwaysOnTop = enabled;
+        _mini?.SetOnTop(enabled);
+        HostLog.Info($"Mini player stays on top: {enabled}.");
+    }
+
+    /// <summary>Play, pause, skip and seek from the mini player, as normal player commands.</summary>
+    public void HandleMiniCommand(JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } body) return;
+        var action = body.TryGetProperty("action", out var actionElement)
+            && actionElement.ValueKind == JsonValueKind.String
+            ? actionElement.GetString()
+            : null;
+
+        switch (action)
+        {
+            case "toggle":
+                _bridge?.SendCommand("player:toggle");
+                break;
+            case "next":
+                _bridge?.SendCommand("player:next");
+                break;
+            case "previous":
+                _bridge?.SendCommand("player:previous");
+                break;
+            case "seek":
+                if (body.TryGetProperty("positionMs", out var position)
+                    && position.TryGetDouble(out var milliseconds))
+                {
+                    _bridge?.SendCommand("player:seek", new
+                    {
+                        positionMs = (long)Math.Max(0, milliseconds),
+                    });
+                }
+                break;
+            default:
+                return;
+        }
+
+        HostLog.Info($"Mini player command: {action}");
     }
 
     private async Task InitializeWebViewAsync()
@@ -245,6 +440,13 @@ public partial class MainWindow : Window
 
         var environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder, options);
         await WebView.EnsureCoreWebView2Async(environment);
+        _environment = environment;
+
+        if (_miniPendingOpen)
+        {
+            _miniPendingOpen = false;
+            OpenMiniPlayer();
+        }
 
         WebView.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 9, 10, 15);
         WebView.ZoomFactor = 1.0;
@@ -401,4 +603,10 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 }

@@ -101,6 +101,18 @@ public sealed class IpcBridge : IDisposable
                 HandleWindowSetting(message.Payload);
                 break;
 
+            case "mini:toggle":
+                _window.ToggleMiniPlayer();
+                break;
+
+            case "mini:onTop":
+                _window.SetMiniAlwaysOnTop(ReadEnabled(message.Payload));
+                break;
+
+            case "mini:state":
+                _window.PublishMiniState(message.Payload);
+                break;
+
             case "app:info":
                 Send("app:info", new
                 {

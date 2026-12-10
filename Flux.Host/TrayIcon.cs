@@ -45,6 +45,15 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(previous);
         menu.Items.Add(new ToolStripSeparator());
 
+        var mini = new ToolStripMenuItem("Mini player");
+        mini.Click += (_, _) => _window.ToggleMiniPlayer();
+        menu.Items.Add(mini);
+
+        // The label always shows what the click will do.
+        menu.Opening += (_, _) =>
+            mini.Text = _window.IsMiniPlayerOpen ? "Close mini player" : "Mini player";
+        menu.Items.Add(new ToolStripSeparator());
+
         var quit = new ToolStripMenuItem("Quit");
         quit.Click += (_, _) => _window.Quit();
         menu.Items.Add(quit);
